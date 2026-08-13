@@ -305,8 +305,11 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .peakCard span {{ display: block; color: var(--muted); font-size: 12px; line-height: 1.25; }}
 .module textarea {{ width: 100%; min-height: 96px; border: 1px solid #bdb7ac; border-radius: 6px; padding: 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
 .miniActions {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }}
-.intentSearch {{ display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }}
+.intentSearch {{ display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; align-items: end; }}
 .intentSearch input {{ min-width: 220px; }}
+.intentGroups {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }}
+.intentGroup {{ border: 1px solid #eee7dd; border-radius: 6px; padding: 7px; background: #fff; }}
+.intentGroup strong {{ display: block; margin-bottom: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }}
 .presetRow {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }}
 .presetRow button {{ padding: 4px 7px; min-height: 0; font-size: 11px; }}
 .resultList {{ display: grid; gap: 6px; margin-top: 8px; }}
@@ -336,7 +339,7 @@ tbody tr:hover {{ background: #fffaf2; }}
 a {{ color: #0b5f9a; }}
 a.bhLink {{ white-space: nowrap; font-weight: 800; }}
 @media print {{ .controls, .module, .urlBox, .hint {{ display:none !important; }} body {{ background:#fff; }} main {{ max-width:none; padding:0; }} section {{ border:0; }} #chart {{ height:520px; }} }}
-@media (max-width: 900px) {{ main {{ padding: 10px; }} #chart {{ height: 420px; }} .controlLine {{ min-width: 1260px; }} }}
+@media (max-width: 900px) {{ main {{ padding: 10px; }} #chart {{ height: 420px; }} .controlLine {{ min-width: 1260px; }} .intentSearch, .intentGroups {{ grid-template-columns: 1fr; }} }}
 </style>
 </head>
 <body>
@@ -491,7 +494,8 @@ const QUALITY = DATA.quality || {{}};
 const SEX = ['F','M','U'];
 const COLORS = ['#126a67','#b33f62','#4f6bed','#b56512','#6a4c93','#2f9e44','#d9480f','#0b7285','#ad2d2d','#5c940d','#7048e8','#087f5b'];
 const MAX_NAMES = 12;
-const INTENT_PRESETS = ['populaire', 'force', 'douceur', 'pierre', 'pouvoir', 'amour', 'nature', 'rare', 'court', 'tendance'];
+const INTENT_CONCEPT_PRESETS = ['populaire', 'force', 'douceur', 'pierre', 'pouvoir', 'amour', 'nature', 'rare', 'court', 'tendance'];
+const INTENT_ORIGIN_PRESETS = ['arabe', 'germanique', 'hebraique', 'latin', 'espagnol', 'italien', 'celtique', 'africain', 'slave', 'nordique'];
 const VALUE_RULES = [
   {{ label: 'force', re: /\\b(FORCE|FORT|PUISSANT|POUVOIR|ROI|AIGLE|PROTECTION|COURAGE)\\b/, fields: /FORCE|FORT|POUVOIR|AIGLE|ROI|GABRIEL|ARNAUD|ARNOLD/ }},
   {{ label: 'douceur', re: /\\b(DOUX|DOUCE|TENDRE|PAIX|CALME|POETIQUE|AMOUR)\\b/, fields: /LUNE|LUNA|MARIE|SARA|SARAH|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE/ }},
@@ -1731,13 +1735,19 @@ function applyIntentNames(names) {{
   render();
 }}
 
+function combinedIntentQuery() {{
+  const concept = document.getElementById('intentConceptText');
+  const origin = document.getElementById('intentOriginText');
+  return [concept ? concept.value : '', origin ? origin.value : ''].map(value => value.trim()).filter(Boolean).join(' ');
+}}
+
 function renderIntentResults() {{
-  const input = document.getElementById('intentText');
   const box = document.getElementById('intentResults');
-  if (!input || !box) return;
-  const matches = runIntentQuery(input.value, 36);
+  if (!box) return;
+  const query = combinedIntentQuery();
+  const matches = runIntentQuery(query, 36);
   if (!matches.length) {{
-    box.innerHTML = '<p class="cultureMeta">Aucun resultat. Exemple: populaire, force, douceur, pierre, rare.</p>';
+    box.innerHTML = '<p class="cultureMeta">Aucun resultat. Exemple: concept force + origine germanique, concept douceur + origine latin.</p>';
     return;
   }}
   const visibleMatches = matches.slice(0, intentVisibleCount);
@@ -1850,16 +1860,21 @@ function renderModules(rows, names) {{
   const mapHtml = `<p>Carte restauree comme point d'entree.</p><p class="cultureMeta">Aucun GeoJSON ni donnees territoriales embarques dans le HTML autonome. Apres import region/departement, cette vue devra rendre un choroplethe.</p>`;
   const blockHtml = `<p>Pays actif: France · niveau: national · source: INSEE.</p><p class="cultureMeta">Comparaison pays/blocs disponible quand plusieurs pays sont importes avec une periode commune.</p><table><thead><tr><th>Bloc</th><th>Methode</th><th>Etat</th></tr></thead><tbody><tr><td>Europe</td><td>moyenne pays / frequence ponderee</td><td>en attente autres pays</td></tr><tr><td>Francophonie</td><td>periode commune</td><td>en attente imports</td></tr></tbody></table>`;
   const queryDefault = escapeHtml(JSON.stringify({{schema_version:'1.0', operator:'OR', conditions:[{{field:'first_name', operator:'contains', value:'lou'}}, {{field:'culture', operator:'contains', value:'arabe'}}]}}, null, 2));
-  const intentDefault = 'populaire';
-  const presetButtons = INTENT_PRESETS.map(value => `<button type="button" class="secondary" data-intent-preset="${{escapeHtml(value)}}">${{escapeHtml(value)}}</button>`).join('');
+  const intentConceptDefault = 'populaire';
+  const conceptButtons = INTENT_CONCEPT_PRESETS.map(value => `<button type="button" class="secondary" data-intent-concept="${{escapeHtml(value)}}">${{escapeHtml(value)}}</button>`).join('');
+  const originButtons = INTENT_ORIGIN_PRESETS.map(value => `<button type="button" class="secondary" data-intent-origin="${{escapeHtml(value)}}">${{escapeHtml(value)}}</button>`).join('');
   const intentPanel = `
       <details class="module" data-module="intent" open><summary>Recherche par intention</summary>
         <div class="intentSearch">
-          <div><label for="intentText">Mots-cles</label><input id="intentText" value="${{escapeHtml(intentDefault)}}" placeholder="ex: populaire, force, douceur, pierre, rare"></div>
+          <div><label for="intentConceptText">Concepts</label><input id="intentConceptText" value="${{escapeHtml(intentConceptDefault)}}" placeholder="force, douceur, rare"></div>
+          <div><label for="intentOriginText">Origines</label><input id="intentOriginText" value="" placeholder="arabe, germanique, latin"></div>
           <button type="button" id="intentBtn">Chercher</button>
           <button type="button" class="secondary" id="behindAdvancedIntentBtn">BH Advanced</button>
         </div>
-        <div class="presetRow">${{presetButtons}}</div>
+        <div class="intentGroups">
+          <div class="intentGroup"><strong>Concepts</strong><div class="presetRow">${{conceptButtons}}</div></div>
+          <div class="intentGroup"><strong>Origines</strong><div class="presetRow">${{originButtons}}</div></div>
+        </div>
         <div id="intentResults" class="cultureMeta"></div>
       </details>
     `;
@@ -1947,20 +1962,29 @@ function renderModules(rows, names) {{
     }}
   }});
   const intentBtn = document.getElementById('intentBtn');
-  const intentInput = document.getElementById('intentText');
+  const conceptInput = document.getElementById('intentConceptText');
+  const originInput = document.getElementById('intentOriginText');
+  const intentInputs = [conceptInput, originInput].filter(Boolean);
   if (intentBtn) intentBtn.addEventListener('click', renderIntentResults);
   const bhIntentBtn = document.getElementById('behindAdvancedIntentBtn');
-  if (bhIntentBtn) bhIntentBtn.addEventListener('click', () => openBehindAdvanced(intentInput ? intentInput.value : ''));
-  if (intentInput) intentInput.addEventListener('keydown', event => {{
-    if (event.key === 'Enter') {{ event.preventDefault(); intentVisibleCount = MAX_NAMES; renderIntentResults(); }}
+  if (bhIntentBtn) bhIntentBtn.addEventListener('click', () => openBehindAdvanced(combinedIntentQuery()));
+  intentInputs.forEach(input => {{
+    input.addEventListener('keydown', event => {{
+      if (event.key === 'Enter') {{ event.preventDefault(); intentVisibleCount = MAX_NAMES; renderIntentResults(); }}
+    }});
+    input.addEventListener('input', () => {{ intentVisibleCount = MAX_NAMES; }});
   }});
-  if (intentInput) intentInput.addEventListener('input', () => {{ intentVisibleCount = MAX_NAMES; }});
-  document.querySelectorAll('[data-intent-preset]').forEach(btn => btn.addEventListener('click', () => {{
-    el('intentText').value = btn.getAttribute('data-intent-preset');
+  document.querySelectorAll('[data-intent-concept]').forEach(btn => btn.addEventListener('click', () => {{
+    el('intentConceptText').value = btn.getAttribute('data-intent-concept');
     intentVisibleCount = MAX_NAMES;
     renderIntentResults();
   }}));
-  if (intentInput) renderIntentResults();
+  document.querySelectorAll('[data-intent-origin]').forEach(btn => btn.addEventListener('click', () => {{
+    el('intentOriginText').value = btn.getAttribute('data-intent-origin');
+    intentVisibleCount = MAX_NAMES;
+    renderIntentResults();
+  }}));
+  if (intentInputs.length) renderIntentResults();
   const importFile = document.getElementById('importFile');
   if (importFile) importFile.addEventListener('change', () => {{
     const file = importFile.files && importFile.files[0];
