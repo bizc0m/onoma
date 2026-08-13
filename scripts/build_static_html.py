@@ -546,7 +546,26 @@ function cultureFor(name) {{
 function cultureText(name) {{
   const meta = cultureFor(name);
   if (!meta) return 'culture non renseignee';
-  return `${{meta.culture}} · origine ${{meta.origin}}`;
+  return `${{shortCulture(meta.culture)}} · ${{shortOrigin(meta.origin)}}`;
+}}
+function shortenPhrase(value) {{
+  return String(value || '')
+    .replace(/\\s+et\\s+cultures?\\s+musulmanes?/gi, '')
+    .replace(/\\s+occidentale/gi, '')
+    .replace(/traditions?\\s+bibliques?/gi, 'biblique')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}}
+function shortCulture(value) {{
+  return shortenPhrase(value).replace(/^monde\\s+arabe$/i, 'monde arabe');
+}}
+function shortOrigin(value) {{
+  return shortenPhrase(value).replace(/^origine\\s+/i, '');
+}}
+function linkedCultureText(name) {{
+  const meta = cultureFor(name);
+  if (!meta) return '<span class="cultureMeta">culture non renseignee</span>';
+  return `${{lookupLink('culture', meta.culture, shortCulture(meta.culture))}} · ${{lookupLink('origin', meta.origin, shortOrigin(meta.origin))}}`;
 }}
 function behindNameSlug(name) {{
   return normalize(name).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\\s+/g, '-');
@@ -592,12 +611,13 @@ function openBehindAdvanced(keywords='') {{
 function variantLinks(list) {{
   return list.map(alias => nameLink(alias)).join(', ');
 }}
-function lookupLink(kind, value) {{
+function lookupLink(kind, value, labelOverride='') {{
   const label = String(value || '').trim();
   if (!label) return '';
+  const text = labelOverride || label;
   const path = kind === 'origin' ? 'origin' : 'usage';
   const slug = normalize(label).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\\s+/g, '-');
-  return `<a class="bhLink" href="https://www.behindthename.com/names/${{path}}/${{encodeURIComponent(slug)}}" target="_blank" rel="noopener">${{escapeHtml(label)}} <span aria-hidden="true">(↗)</span></a>`;
+  return `<a class="bhLink" href="https://www.behindthename.com/names/${{path}}/${{encodeURIComponent(slug)}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">(↗)</span></a>`;
 }}
 function originFor(name) {{
   const meta = cultureFor(name);
@@ -1059,6 +1079,7 @@ function draw(rows, names) {{
   ctx.fillText(String(minYear), pad.l, h-16);
   ctx.fillText(String(maxYear), w-pad.r-34, h-16);
   const visible = names.filter(n => state.visible.includes(n));
+  const labelSlots = [];
   visible.forEach((name, i) => {{
     const series = rows.filter(r => r.name === name).sort((a,b) => a.year - b.year || a.sex.localeCompare(b.sex));
     const bySex = new Map();
@@ -1087,9 +1108,19 @@ function draw(rows, names) {{
       const last = points[points.length - 1];
       if (last) {{
         const lx = x(last.year), ly = y(last[measure]);
-        ctx.font = '700 12px system-ui';
+        const label = displayName(name);
+        ctx.font = '800 12px system-ui';
+        const textW = ctx.measureText(label).width;
+        const tx = Math.min(w - pad.r - textW - 10, lx + 7);
+        let ty = Math.max(pad.t + 12, Math.min(h - pad.b - 4, ly - 4));
+        while (labelSlots.some(slot => Math.abs(slot.x - tx) < textW + 18 && Math.abs(slot.y - ty) < 16)) {{
+          ty = Math.max(pad.t + 12, ty - 16);
+        }}
+        labelSlots.push({{ x: tx, y: ty }});
+        ctx.fillStyle = 'rgba(255,255,255,.86)';
+        ctx.fillRect(tx - 4, ty - 11, textW + 8, 15);
         ctx.fillStyle = COLORS[names.indexOf(name) % COLORS.length];
-        ctx.fillText(displayName(name), Math.min(w - pad.r - 72, lx + 7), Math.max(pad.t + 12, Math.min(h - pad.b - 4, ly - 4)));
+        ctx.fillText(label, tx, ty);
       }}
     }}
   }});
@@ -1188,7 +1219,7 @@ function showTooltip(event) {{
   const knownVariants = variantsFor(best.row.name).filter(alias => alias !== canonicalName(best.row.name));
   const variantText = knownVariants.length ? `<br><span>variantes connues: ${{variantLinks(knownVariants)}}</span>` : '';
   const includedText = best.row.variants && best.row.variants.length ? `<br><span>inclut dans ce point: ${{variantLinks(best.row.variants)}}</span>` : '';
-  const cultureLine = `<br><span>${{cultureText(best.row.name)}}</span>`;
+  const cultureLine = `<br><span>${{linkedCultureText(best.row.name)}}</span>`;
   const totalRankLine = best.row.totalRank ? `<br><span>rang total annee: ${{best.row.totalRank}}</span>` : '';
   const sourceLine = `<br><span>source nom: ${{nameLink(best.row.name, 'Behind the Name')}}</span>`;
   tip.innerHTML = `<strong style="color:${{best.color}}">${{displayName(best.row.name)}} · ${{best.row.sex}} · ${{best.row.year}}</strong>${{formatMeasure(best.row, best.measure)}}${{totalRankLine}}${{cultureLine}}${{variantText}}${{includedText}}${{sourceLine}}`;
@@ -1236,8 +1267,8 @@ function renderTable(rows) {{
     const linkedName = meta && meta.url ? nameLink(r.name, nameText) : nameText;
     const tags = nameTags(r.name).slice(0, 5).map(tag => `<span class="tag">${{escapeHtml(tag)}}</span>`).join('');
     const nameCell = `<span class="nameCell"><span class="dot" style="background:${{color}}"></span>${{linkedName}}</span><div class="tagList">${{tags}}</div>`;
-    const culture = meta ? lookupLink('culture', meta.culture) : '<span class="cultureMeta">non renseignee</span>';
-    const origin = meta ? lookupLink('origin', meta.origin) : '<span class="cultureMeta">non renseignee</span>';
+    const culture = meta ? lookupLink('culture', meta.culture, shortCulture(meta.culture)) : '<span class="cultureMeta">non renseignee</span>';
+    const origin = meta ? lookupLink('origin', meta.origin, shortOrigin(meta.origin)) : '<span class="cultureMeta">non renseignee</span>';
     const variants = variantsFor(r.name).filter(alias => alias !== canonicalName(r.name));
     const variantCell = variants.length ? variantLinks(variants.slice(0, 8)) : '<span class="cultureMeta">-</span>';
     const sourceTitle = `Source INSEE ${{nameText}} ${{r.year}}`;
@@ -1289,8 +1320,8 @@ function renderCultureTop(rows) {{
     if (!top.length) continue;
     const card = document.createElement('div');
     card.className = 'cultureCard';
-    const row = item => `<li>${{item.url ? nameLink(item.name) : displayName(item.name)}} <span class="cultureMeta">${{item.count.toLocaleString('fr-FR')}} · origine ${{escapeHtml(item.origin)}}</span></li>`;
-    card.innerHTML = `<strong>${{escapeHtml(culture)}}</strong><ol>${{top.map(row).join('')}}</ol><div class="cultureMeta"><strong>2 filles</strong></div><ol>${{girls.map(row).join('') || '<li class="cultureMeta">ND</li>'}}</ol><div class="cultureMeta"><strong>2 garçons</strong></div><ol>${{boys.map(row).join('') || '<li class="cultureMeta">ND</li>'}}</ol>`;
+    const row = item => `<li>${{item.url ? nameLink(item.name) : displayName(item.name)}} <span class="cultureMeta">${{item.count.toLocaleString('fr-FR')}} · ${{escapeHtml(shortOrigin(item.origin))}}</span></li>`;
+    card.innerHTML = `<strong>${{lookupLink('culture', culture, shortCulture(culture))}}</strong><ol>${{top.map(row).join('')}}</ol><div class="cultureMeta"><strong>2 filles</strong></div><ol>${{girls.map(row).join('') || '<li class="cultureMeta">ND</li>'}}</ol><div class="cultureMeta"><strong>2 garçons</strong></div><ol>${{boys.map(row).join('') || '<li class="cultureMeta">ND</li>'}}</ol>`;
     box.appendChild(card);
   }}
 }}
@@ -1304,7 +1335,9 @@ function renderChartLegend(names) {{
   }}
   const items = visible.map(name => {{
     const color = COLORS[names.indexOf(name) % COLORS.length];
-    return `<span class="legendItem" style="color:${{color}}"><span class="legendLine"></span>${{displayName(name)}} F/U</span><span class="legendItem" style="color:${{color}}"><span class="legendLine male"></span>${{displayName(name)}} M</span>`;
+    const meta = cultureFor(name);
+    const title = meta ? `${{shortCulture(meta.culture)}} · ${{shortOrigin(meta.origin)}}` : displayName(name);
+    return `<span class="legendItem" style="color:${{color}}" title="${{escapeHtml(title)}}"><span class="legendLine"></span>${{nameLink(name)}} F/U</span><span class="legendItem" style="color:${{color}}" title="${{escapeHtml(title)}}"><span class="legendLine male"></span>${{displayName(name)}} M</span>`;
   }}).join('');
   box.innerHTML = `${{items}}<span class="cultureMeta">ligne pleine: F/U · pointille: M</span>`;
 }}
@@ -1364,7 +1397,7 @@ function renderCultureCompare() {{
             const name = item.url ? nameLink(item.name) : displayName(item.name);
             const pct = item.startCount ? ((item.endCount - item.startCount) / item.startCount * 100) : null;
             const pctText = pct === null ? 'ND' : `${{pct >= 0 ? '+' : ''}}${{pct.toFixed(1)}}%`;
-            return `<tr><td>${{index + 1}}</td><td>${{name}}</td><td><a href="${{cultureRuleUrl(item.culture)}}" target="_blank" rel="noopener">${{escapeHtml(item.culture)}}</a></td><td><div class="barCell"><div class="barTrack"><div class="barFill" style="width:${{width}}%"></div></div><span>${{item.count.toLocaleString('fr-FR')}}</span></div></td><td>${{pctText}}</td><td>${{item.frequency.toFixed(2)}}</td><td>${{item.bestRank || item.totalRank || ''}}</td></tr>`;
+            return `<tr><td>${{index + 1}}</td><td>${{name}}</td><td>${{lookupLink('culture', item.culture, shortCulture(item.culture))}}</td><td><div class="barCell"><div class="barTrack"><div class="barFill" style="width:${{width}}%"></div></div><span>${{item.count.toLocaleString('fr-FR')}}</span></div></td><td>${{pctText}}</td><td>${{item.frequency.toFixed(2)}}</td><td>${{item.bestRank || item.totalRank || ''}}</td></tr>`;
           }}).join('')}}
         </tbody>
       </table>
@@ -1788,7 +1821,7 @@ function renderModules(rows, names) {{
     const source = item.meta.source ? ` · source ${{escapeHtml(item.meta.source)}}` : '';
     const variants = variantsFor(item.name).filter(alias => alias !== canonicalName(item.name));
     const variantLine = variants.length ? `<br><span class="cultureMeta">variantes: ${{variantLinks(variants)}}</span>` : '';
-    return `<p><strong>${{nameLink(item.name)}}</strong><br>${{escapeHtml(item.meta.culture)}}<br><span class="cultureMeta">origine ${{escapeHtml(item.meta.origin)}} · ${{escapeHtml(item.meta.meaning || '')}}${{source}}</span>${{variantLine}}</p>`;
+    return `<p><strong>${{nameLink(item.name)}}</strong><br>${{linkedCultureText(item.name)}}<br><span class="cultureMeta">${{escapeHtml(item.meta.meaning || '')}}${{source}}</span>${{variantLine}}</p>`;
   }}).join('');
   const peakRows = summaries.length ? `<div class="peakList">${{summaries.map(item => `
     <div class="peakCard">
@@ -1805,8 +1838,8 @@ function renderModules(rows, names) {{
   const ontologyRows = selectedOntologyRows(names).map(row => `
     <tr>
       <td>${{nameLink(row.name)}}</td>
-      <td>${{lookupLink('culture', row.culture)}}</td>
-      <td>${{lookupLink('origin', row.origin)}}</td>
+      <td>${{lookupLink('culture', row.culture, shortCulture(row.culture))}}</td>
+      <td>${{lookupLink('origin', row.origin, shortOrigin(row.origin))}}</td>
       <td>${{row.variants.length ? variantLinks(row.variants.slice(0, 12)) : '<span class="cultureMeta">-</span>'}}</td>
       <td><div class="tagList">${{row.tags.slice(0, 6).map(tag => `<span class="tag" title="${{escapeHtml(tag)}}">${{escapeHtml(tag)}}</span>`).join('')}}</div></td>
     </tr>
