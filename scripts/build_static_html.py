@@ -70,8 +70,8 @@ def load_dictionary_entries(names: list[str]) -> dict[str, dict[str, str]]:
         if not base_matches:
             continue
         meta = {
-            "culture": str(entry.get("cultural_origin") or "culture non renseignee"),
-            "origin": str(entry.get("language_origin") or "origine non renseignee"),
+            "culture": str(entry.get("cultural_origin") or ""),
+            "origin": str(entry.get("language_origin") or ""),
             "meaning": str(entry.get("meaning") or ""),
             "url": str(entry.get("dictionary_url") or ""),
             "root_url": str(entry.get("root_url") or ""),
@@ -189,7 +189,7 @@ def build_payload() -> dict:
             "sex_values": sorted(df["sex"].unique().to_list()),
             "year_totals": [[int(row["year"]), int(row["count"])] for row in year_counts.iter_rows(named=True)],
             "top_2025": [[row["first_name_original"], int(row["count"])] for row in top_2025.iter_rows(named=True)],
-            "limits": "HTML autonome: donnees nationales INSEE uniquement; fonctions geographiques masquees sans donnees regions/departements.",
+            "limits": "Donnees nationales France 1900-2025. Source.",
         },
         "rows": rows,
     }
@@ -219,8 +219,10 @@ def render_html(payload: dict) -> str:
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }}
 header {{ padding: 14px 24px 10px; border-bottom: 1px solid var(--line); background: #fffaf2; }}
-.brand {{ display: flex; align-items: center; gap: 10px; }}
-.brandText {{ display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }}
+.brand {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }}
+.brandMain {{ display: flex; align-items: center; gap: 10px; min-width: 0; }}
+.brandText {{ display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }}
+.brandActions {{ display: flex; align-items: center; gap: 8px; }}
 .logoMark {{ width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: white; display: grid; place-items: center; font-weight: 900; font-size: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.24); }}
 h1 {{ margin: 0; font-size: 24px; letter-spacing: 0; }}
 .meta {{ color: var(--muted); font-size: 13px; }}
@@ -236,12 +238,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 button.secondary {{ background: white; color: #174b48; }}
 button.secondary:hover {{ background: #f4f0e8; }}
 .controls {{ overflow-x: auto; }}
-.controlLine {{ display: grid; grid-template-columns: 190px 64px minmax(280px, 1fr) 98px 132px 108px 132px 70px 40px 40px 74px 74px; gap: 6px; align-items: end; min-width: 1320px; }}
+.controlLine {{ display: grid; grid-template-columns: 190px 64px minmax(280px, 1fr) 98px 132px 108px 132px 40px 40px 74px 74px; gap: 6px; align-items: end; min-width: 1240px; }}
 .controlField {{ min-width: 0; }}
 .controlButton {{ display: flex; align-items: end; }}
 .cultureOnly {{ display: none; }}
 .controls.showCulture .cultureOnly {{ display: block; }}
-.controls.showCulture .controlLine {{ grid-template-columns: 170px 60px minmax(240px, 1fr) 94px 126px 104px 110px 110px 126px 64px 38px 38px 70px 70px; min-width: 1460px; }}
+.controls.showCulture .controlLine {{ grid-template-columns: 170px 60px minmax(240px, 1fr) 94px 126px 104px 110px 110px 126px 38px 38px 70px 70px; min-width: 1380px; }}
 .chips {{ display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 9px; padding: 6px 0 0; }}
 .chip {{ display: inline-flex; align-items: center; gap: 6px; color: var(--name-color); white-space: nowrap; font-size: 12px; font-weight: 800; }}
 .chip input {{ width: auto; margin: 0; accent-color: currentColor; }}
@@ -273,7 +275,7 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .tooltip {{ position: absolute; pointer-events: auto; display: none; z-index: 2; max-width: 270px; border: 1px solid #1f2933; border-radius: 6px; padding: 7px 9px; background: rgba(255,255,255,.96); color: #111; box-shadow: 0 6px 18px rgba(0,0,0,.14); font-size: 13px; line-height: 1.35; }}
 .tooltip strong {{ display: block; }}
 .tooltip a {{ color: inherit; text-decoration: underline; text-underline-offset: 2px; }}
-.toolbar {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; }}
+.toolbar {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 8px; }}
 .stats {{ color: var(--muted); font-size: 13px; }}
 .cultureGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }}
 .cultureCard {{ border: 1px solid #e0d8cc; border-radius: 6px; padding: 10px; background: #fffdf9; }}
@@ -287,6 +289,12 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .legendLine.male {{ border-top-style: dashed; }}
 .tagList {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }}
 .tag {{ display:inline-flex; border:1px solid #d8d2c7; border-radius:4px; padding:2px 6px; font-size:11px; background:#fff; color:#4d463c; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+.variantPopup {{ position: relative; display: inline-block; }}
+.variantPopup summary {{ cursor: pointer; color: #0b5f9a; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; list-style: none; }}
+.variantPopup summary::-webkit-details-marker {{ display: none; }}
+.variantPopup[open] .variantPanel {{ display: block; }}
+.variantPanel {{ display: none; position: absolute; z-index: 5; min-width: 220px; max-width: 360px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.16); text-align: left; }}
+.variantPanel a {{ display: inline-block; margin: 2px 6px 2px 0; }}
 .viewPanel {{ margin-top: 12px; }}
 .panelTitle {{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 2px 0 8px; }}
 .panelTitle h2 {{ margin: 0; font-size: 15px; }}
@@ -346,10 +354,15 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
 </style>
 </head>
 <body>
+<!-- interface-block: 01-header-brand -->
 <header>
-  <div class="brand"><div class="logoMark" aria-hidden="true">O</div><div class="brandText"><h1>Onoma</h1><div class="meta">Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires. · v{APP_VERSION}</div></div></div>
+  <div class="brand">
+    <div class="brandMain"><div class="logoMark" aria-hidden="true">O</div><div class="brandText"><h1>Onoma</h1><div class="meta">Donnees nationales France 1900-2025. <a href="https://www.insee.fr/fr/statistiques/8595130?sommaire=8595113" target="_blank" rel="noopener">Source</a> · v{APP_VERSION}</div></div></div>
+    <div class="brandActions"><button id="copyUrlBtn" class="secondary" type="button" title="Copier l'URL partageable">URL partageable</button><span id="urlState" class="statusPill"></span></div>
+  </div>
 </header>
 <main>
+  <!-- interface-block: 02-controls-search-selection -->
   <section class="controls">
     <div class="controlLine">
       <div class="controlField">
@@ -424,9 +437,6 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
         </div>
       </div>
       <div class="controlButton">
-        <button id="copyUrlBtn" class="secondary" type="button" title="Copier l'URL">URL</button>
-      </div>
-      <div class="controlButton">
         <button id="pngBtn" class="secondary" type="button">PNG</button>
       </div>
       <div class="controlButton">
@@ -439,7 +449,6 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
         <button id="loadViewBtn" class="secondary" type="button">Charger</button>
       </div>
     </div>
-    <div id="visibility" class="chips"></div>
     <details class="controlMeta">
       <summary>Options / partage</summary>
       <p class="hint">Coche = visible. Croix = supprimer. L'URL garde la requete. Sauver/Charger utilise le stockage interne du navigateur.</p>
@@ -455,24 +464,30 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
       </div>
     </details>
   </section>
+  <!-- interface-block: 03-analysis-workspace -->
   <section>
-    <div class="toolbar">
-      <div class="stats" id="stats"></div>
-      <div class="stats" id="urlState"></div>
-    </div>
+    <!-- interface-block: 03a-chart-legend -->
+    <div id="visibility" class="chips"></div>
+    <div class="cultureMeta">ligne pleine: F/U · pointille: M</div>
+    <!-- interface-block: 03b-chart-canvas -->
     <div class="chartWrap">
       <canvas id="chart"></canvas>
       <div id="tooltip" class="tooltip"></div>
     </div>
+    <!-- interface-block: 03c-culture-top -->
     <div id="cultureTop" class="cultureGrid"></div>
+    <!-- interface-block: 03d-culture-compare -->
     <div id="cultureCompare" class="viewPanel cultureCompare"></div>
+    <!-- interface-block: 03e-view-modules -->
     <div id="modules" class="viewPanel moduleGrid"></div>
+    <!-- interface-block: 03f-data-table -->
     <table>
       <thead><tr><th data-sort="name">Prenom</th><th data-sort="culture">Culture</th><th data-sort="origin">Origine</th><th>Variantes</th><th data-sort="year">Derniere annee</th><th data-sort="F">Naissances F</th><th data-sort="M">Naissances M</th><th data-sort="frequency">Freq / 10 000</th><th data-sort="totalRank">Rang total annee</th></tr></thead>
       <tbody id="tableBody"></tbody>
     </table>
   </section>
 </main>
+<!-- interface-block: 04-source-footer -->
 <section style="margin:0 24px 24px">
   <strong>Sources</strong><br>
   INSEE - Fichier des prenoms 2025:
@@ -498,6 +513,17 @@ const COLORS = ['#126a67','#b33f62','#4f6bed','#b56512','#6a4c93','#2f9e44','#d9
 const MAX_NAMES = 12;
 const INTENT_CONCEPT_PRESETS = ['populaire', 'force', 'douceur', 'pierre', 'pouvoir', 'amour', 'nature', 'rare', 'court', 'tendance'];
 const INTENT_ORIGIN_PRESETS = ['arabe', 'germanique', 'hebraique', 'latin', 'espagnol', 'italien', 'celtique', 'africain', 'slave', 'nordique'];
+const LANGUAGE_INTENT_ALIASES = {{
+  ARABE: ['ARABE', 'MAGHREB', 'MOYEN ORIENT'],
+  HEBRAIQUE: ['HEBRAIQUE', 'ARAMEEN'],
+  LATIN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
+  GERMANIQUE: ['GERMANIQUE', 'ALLEMAND', 'FRANC', 'NORDIQUE'],
+  ESPAGNOL: ['ESPAGNOL', 'HISPANIQUE'],
+  ITALIEN: ['ITALIEN', 'ITALIE'],
+  ROMAN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
+  EUROPE: ['EUROPE', 'FRANCE', 'ITALIE', 'ESPAGNOL', 'GERMANIQUE'],
+  MAGHREB: ['MAGHREB', 'ARABE'],
+}};
 const VALUE_RULES = [
   {{ label: 'force', re: /\\b(FORCE|FORT|PUISSANT|POUVOIR|ROI|AIGLE|PROTECTION|COURAGE)\\b/, fields: /FORCE|FORT|POUVOIR|AIGLE|ROI|GABRIEL|ARNAUD|ARNOLD/ }},
   {{ label: 'douceur', re: /\\b(DOUX|DOUCE|TENDRE|PAIX|CALME|POETIQUE|AMOUR)\\b/, fields: /LUNE|LUNA|MARIE|SARA|SARAH|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE/ }},
@@ -563,10 +589,14 @@ function shortenPhrase(value) {{
     .trim();
 }}
 function shortCulture(value) {{
-  return shortenPhrase(value).replace(/^monde\\s+arabe$/i, 'monde arabe');
+  return shortenPhrase(value)
+    .replace(/France;\\s*Europe\\s+occidentale/gi, 'France; Europe')
+    .replace(/^monde\\s+arabe$/i, 'monde arabe');
 }}
 function shortOrigin(value) {{
-  return shortenPhrase(value).replace(/^origine\\s+/i, '');
+  return shortenPhrase(value)
+    .replace(/^origine\\s+/i, '')
+    .replace(/^germinique$/i, 'germanique');
 }}
 function linkedCultureText(name) {{
   const meta = cultureFor(name);
@@ -617,6 +647,10 @@ function openBehindAdvanced(keywords='') {{
 function variantLinks(list) {{
   return list.map(alias => nameLink(alias)).join(', ');
 }}
+function variantPopup(list) {{
+  if (!list.length) return '<span class="cultureMeta">-</span>';
+  return `<details class="variantPopup"><summary>${{list.length}} variantes</summary><div class="variantPanel">${{variantLinks(list)}}</div></details>`;
+}}
 function lookupLink(kind, value, labelOverride='') {{
   const label = String(value || '').trim();
   if (!label) return '';
@@ -627,7 +661,7 @@ function lookupLink(kind, value, labelOverride='') {{
 }}
 function originFor(name) {{
   const meta = cultureFor(name);
-  return meta && meta.origin ? meta.origin : 'origine non renseignee';
+  return meta && meta.origin ? meta.origin : '';
 }}
 function cultureRuleUrl(value) {{
   return 'https://fr.wikipedia.org/w/index.php?search=' + encodeURIComponent(value + ' prénom origine règles choix prénom');
@@ -635,9 +669,8 @@ function cultureRuleUrl(value) {{
 function nameTags(name) {{
   const meta = cultureFor(name);
   const tags = [];
-  if (meta && meta.origin) tags.push('origine:' + meta.origin);
-  if (meta && meta.culture) tags.push('culture:' + meta.culture);
-  for (const alias of variantsFor(name).filter(alias => alias !== canonicalName(name))) tags.push('variante:' + displayName(alias));
+  if (meta && meta.origin) tags.push('origine:' + shortOrigin(meta.origin));
+  if (meta && meta.culture) tags.push('culture:' + shortCulture(meta.culture));
   const stats = statsFor(name);
   if (stats[2] > 0) tags.push('progression');
   if (stats[0] > 10000) tags.push('commun');
@@ -770,7 +803,8 @@ function writeState(names) {{
   }}
   history.replaceState(null, '', '#' + p.toString());
   el('shareUrl').value = shareValue();
-  el('urlState').textContent = state.autoPeriod ? 'Periode recalee sur les annees disponibles' : 'URL bookmarkable';
+  const urlState = document.getElementById('urlState');
+  if (urlState) urlState.textContent = state.autoPeriod ? 'Periode recalee' : '';
 }}
 
 function shareValue() {{
@@ -1290,10 +1324,10 @@ function renderTable(rows) {{
     const linkedName = meta && meta.url ? nameLink(r.name, nameText) : nameText;
     const tags = nameTags(r.name).slice(0, 5).map(tag => `<span class="tag">${{escapeHtml(tag)}}</span>`).join('');
     const nameCell = `<span class="nameCell"><span class="dot" style="background:${{color}}"></span>${{linkedName}}</span><div class="tagList">${{tags}}</div>`;
-    const culture = meta ? lookupLink('culture', meta.culture, shortCulture(meta.culture)) : '<span class="cultureMeta">non renseignee</span>';
-    const origin = meta ? lookupLink('origin', meta.origin, shortOrigin(meta.origin)) : '<span class="cultureMeta">non renseignee</span>';
+    const culture = meta && meta.culture ? lookupLink('culture', meta.culture, shortCulture(meta.culture)) : '';
+    const origin = meta && meta.origin ? lookupLink('origin', meta.origin, shortOrigin(meta.origin)) : '';
     const variants = variantsFor(r.name).filter(alias => alias !== canonicalName(r.name));
-    const variantCell = variants.length ? variantLinks(variants.slice(0, 8)) : '<span class="cultureMeta">-</span>';
+    const variantCell = variantPopup(variants);
     const sourceTitle = `Source INSEE ${{nameText}} ${{r.year}}`;
     const linkMetric = value => `<a class="metricLink" href="${{sourceUrl}}" target="_blank" rel="noopener" title="${{escapeHtml(sourceTitle)}}">${{value}}</a>`;
     tr.style.borderLeft = `5px solid ${{color}}`;
@@ -1617,23 +1651,16 @@ function intentFlags(raw) {{
 }}
 
 function languageIntentMatches(tokens, fields) {{
-  const aliases = {{
-    ARABE: ['ARABE', 'MAGHREB', 'MOYEN ORIENT'],
-    HEBRAIQUE: ['HEBRAIQUE', 'ARAMEEN'],
-    LATIN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
-    GERMANIQUE: ['GERMANIQUE', 'ALLEMAND', 'FRANC', 'NORDIQUE'],
-    ESPAGNOL: ['ESPAGNOL', 'HISPANIQUE'],
-    ITALIEN: ['ITALIEN', 'ITALIE'],
-    ROMAN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
-    EUROPE: ['EUROPE', 'FRANCE', 'ITALIE', 'ESPAGNOL', 'GERMANIQUE'],
-    MAGHREB: ['MAGHREB', 'ARABE'],
-  }};
   const hits = [];
   for (const token of tokens) {{
-    const options = aliases[token] || [token];
+    const options = LANGUAGE_INTENT_ALIASES[token] || [token];
     if (options.some(option => fields.includes(option))) hits.push(token.toLowerCase());
   }}
   return hits;
+}}
+
+function languageIntentTokens(tokens) {{
+  return tokens.filter(token => Object.prototype.hasOwnProperty.call(LANGUAGE_INTENT_ALIASES, token));
 }}
 
 function scoreIntentName(name, raw) {{
@@ -1660,15 +1687,22 @@ function scoreIntentName(name, raw) {{
     reasons.push(...filters.map(filter => `${{filter.field}}:${{filter.value.toLowerCase()}}`));
   }}
   const languageHits = languageIntentMatches(tokens, fields);
+  const requiredLanguageTokens = languageIntentTokens(tokens);
+  if (requiredLanguageTokens.length && languageHits.length < requiredLanguageTokens.length) {{
+    return {{ name, score: 0, reasons: [], stats }};
+  }}
+  const requiredValueRules = VALUE_RULES.filter(rule => rule.re.test(normalize(raw)));
+  const valueRuleHits = requiredValueRules.filter(rule => rule.fields.test(fields));
+  if (requiredValueRules.length && valueRuleHits.length < requiredValueRules.length) {{
+    return {{ name, score: 0, reasons: [], stats }};
+  }}
   if (languageHits.length) {{
     score += languageHits.length * 95;
     reasons.push(...languageHits.map(hit => 'langue/origine ' + hit));
   }}
-  for (const rule of VALUE_RULES) {{
-    if (rule.re.test(normalize(raw)) && rule.fields.test(fields)) {{
+  for (const rule of valueRuleHits) {{
       score += 110;
       reasons.push('valeur ' + rule.label);
-    }}
   }}
   for (const token of tokens) {{
     if (fields.includes(token)) {{
@@ -1759,7 +1793,8 @@ function renderIntentResults() {{
   box.innerHTML = `<div class="miniActions"><button type="button" id="applyIntentTop">Appliquer les 12 visibles</button>${{moreButton}}</div><div class="resultList">${{visibleMatches.map(item => {{
     const meta = cultureFor(item.name) || {{}};
     const why = item.reasons.length ? item.reasons.join(' · ') : cultureText(item.name);
-    return `<div class="resultItem"><div><div class="resultName">${{nameLink(item.name)}}</div><div class="resultWhy">${{escapeHtml(why)}} · total ${{item.stats[0].toLocaleString('fr-FR')}} · ${{escapeHtml(meta.origin || 'origine non renseignee')}}</div></div><button type="button" data-add-intent="${{escapeHtml(item.name)}}">Ajouter</button><button type="button" class="secondary" data-apply-intent="${{escapeHtml(item.name)}}">Solo</button></div>`;
+    const originText = meta.origin ? ` · ${{escapeHtml(shortOrigin(meta.origin))}}` : '';
+    return `<div class="resultItem"><div><div class="resultName">${{nameLink(item.name)}}</div><div class="resultWhy">${{escapeHtml(why)}} · total ${{item.stats[0].toLocaleString('fr-FR')}}${{originText}}</div></div><button type="button" data-add-intent="${{escapeHtml(item.name)}}">Ajouter</button><button type="button" class="secondary" data-apply-intent="${{escapeHtml(item.name)}}">Solo</button></div>`;
   }}).join('')}}</div>`;
   document.getElementById('applyIntentTop').addEventListener('click', () => applyIntentNames(topNames));
   const moreBtn = document.getElementById('moreIntentBtn');
@@ -1807,7 +1842,7 @@ function selectedOntologyRows(names) {{
     return {{
       name,
       culture: meta.culture || 'culture non renseignee',
-      origin: meta.origin || 'origine non renseignee',
+      origin: meta.origin || '',
       meaning: meta.meaning || '',
       variants,
       tags: nameTags(name),
@@ -1830,7 +1865,7 @@ function renderModules(rows, names) {{
     return `<p>${{url ? `<a href="${{escapeHtml(url)}}" target="_blank" rel="noopener">${{escapeHtml(label)}}</a>` : escapeHtml(label)}} <span class="cultureMeta">${{escapeHtml(country)}}</span></p>`;
   }}).join('');
   const cultureRows = selectedMeta.map(item => {{
-    if (!item.meta) return `<p><strong>${{displayName(item.name)}}</strong><br><span class="cultureMeta">origine non renseignee</span></p>`;
+    if (!item.meta) return `<p><strong>${{displayName(item.name)}}</strong></p>`;
     const source = item.meta.source ? ` · source ${{escapeHtml(item.meta.source)}}` : '';
     const variants = variantsFor(item.name).filter(alias => alias !== canonicalName(item.name));
     const variantLine = variants.length ? `<br><span class="cultureMeta">variantes: ${{variantLinks(variants)}}</span>` : '';
@@ -1860,7 +1895,7 @@ function renderModules(rows, names) {{
   const ontologyHtml = `<table><thead><tr><th>Prenom</th><th>Culture</th><th>Origine</th><th>Variantes</th><th>Tags</th></tr></thead><tbody>${{ontologyRows || '<tr><td colspan="5">Aucun prenom selectionne.</td></tr>'}}</tbody></table>`;
   const importHtml = `<p class="cultureMeta">Import navigateur: lit CSV/TSV/JSON et propose un mapping. L'integration persistante multi-pays demande la version Streamlit/Python.</p><input id="importFile" type="file" accept=".csv,.tsv,.json,.txt"><div class="miniActions"><select id="parserPreset"><option>CSV prenom,annee,sexe,count</option><option>TSV</option><option>JSON rows</option></select></div><div id="importPreview" class="cultureMeta"></div>`;
   const geographyHtml = `<p>Geographie restauree comme vue de controle.</p><p class="cultureMeta">Dataset embarque actuel: national uniquement. Regions/departements seront actifs apres import d'un fichier avec <code>geographic_level</code> et <code>geographic_code</code>.</p><table><thead><tr><th>Niveau</th><th>Etat</th><th>Action</th></tr></thead><tbody><tr><td>National</td><td>Disponible</td><td>courbes actuelles</td></tr><tr><td>Region</td><td>Donnees absentes</td><td>Importer dataset regional</td></tr><tr><td>Departement</td><td>Donnees absentes</td><td>Importer dataset departemental</td></tr></tbody></table>`;
-  const mapHtml = `<p>Carte restauree comme point d'entree.</p><p class="cultureMeta">Aucun GeoJSON ni donnees territoriales embarques dans le HTML autonome. Apres import region/departement, cette vue devra rendre un choroplethe.</p>`;
+  const mapHtml = `<p>Carte restauree comme point d'entree.</p><p class="cultureMeta">Aucun GeoJSON ni donnees territoriales embarques. Apres import region/departement, cette vue devra rendre un choroplethe.</p>`;
   const blockHtml = `<p>Pays actif: France · niveau: national · source: INSEE.</p><p class="cultureMeta">Comparaison pays/blocs disponible quand plusieurs pays sont importes avec une periode commune.</p><table><thead><tr><th>Bloc</th><th>Methode</th><th>Etat</th></tr></thead><tbody><tr><td>Europe</td><td>moyenne pays / frequence ponderee</td><td>en attente autres pays</td></tr><tr><td>Francophonie</td><td>periode commune</td><td>en attente imports</td></tr></tbody></table>`;
   const queryDefault = escapeHtml(JSON.stringify({{schema_version:'1.0', operator:'OR', conditions:[{{field:'first_name', operator:'contains', value:'lou'}}, {{field:'culture', operator:'contains', value:'arabe'}}]}}, null, 2));
   const intentConceptDefault = 'populaire';
@@ -2023,7 +2058,6 @@ function render() {{
   el('measureHelp').textContent = (el('measureSelect').value === 'rank' || el('measureSelect').value === 'totalRank')
     ? 'Rang: 1 = prenom le plus donne. Axe inverse; echelle log auto si ecarts trop grands.'
     : '';
-  el('stats').textContent = `${{DATA.meta.name_count.toLocaleString('fr-FR')}} prenoms, ${{DATA.meta.row_count.toLocaleString('fr-FR')}} lignes nationales embarquees`;
   draw(rows, names);
   renderCultureTop(rows);
   renderCultureCompare();
