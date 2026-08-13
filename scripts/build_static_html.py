@@ -283,7 +283,7 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .legendLine {{ width: 26px; height: 0; border-top: 3px solid currentColor; }}
 .legendLine.male {{ border-top-style: dashed; }}
 .tagList {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }}
-.tag {{ display:inline-flex; border:1px solid #d8d2c7; border-radius:4px; padding:2px 6px; font-size:11px; background:#fff; color:#4d463c; }}
+.tag {{ display:inline-flex; border:1px solid #d8d2c7; border-radius:4px; padding:2px 6px; font-size:11px; background:#fff; color:#4d463c; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
 .viewPanel {{ margin-top: 12px; }}
 .panelTitle {{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 2px 0 8px; }}
 .panelTitle h2 {{ margin: 0; font-size: 15px; }}
@@ -294,7 +294,7 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .barTrack {{ height: 8px; background: #eee7dd; border-radius: 99px; overflow: hidden; }}
 .barFill {{ height: 100%; background: var(--accent); border-radius: 99px; }}
 .moduleGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }}
-.module {{ border: 1px solid #e0d8cc; border-radius: 6px; padding: 8px 9px; background: #fffdf9; min-height: 0; }}
+.module {{ border: 1px solid #e0d8cc; border-radius: 6px; padding: 8px 9px; background: #fffdf9; min-height: 0; overflow-x: auto; }}
 .module summary {{ cursor: pointer; font-weight: 800; font-size: 12px; }}
 .module h3 {{ margin: 0 0 8px; font-size: 13px; }}
 .module p {{ margin: 5px 0; font-size: 13px; }}
@@ -388,6 +388,12 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
           <option value="year">Annee</option>
           <option value="decade">Decennie</option>
           <option value="culture">Culture</option>
+          <option value="geography">Geographie</option>
+          <option value="map">Carte</option>
+          <option value="blocks">Pays/blocs</option>
+          <option value="import">Import</option>
+          <option value="saved">Vues</option>
+          <option value="ontology">Ontologie</option>
           <option value="sources">Sources</option>
           <option value="quality">Qualite</option>
         </select>
@@ -1741,6 +1747,29 @@ function parseUniversalFile(file, callback) {{
   reader.readAsText(file);
 }}
 
+function csvFromObjects(rows) {{
+  if (!rows.length) return '';
+  const headers = [...new Set(rows.flatMap(row => Object.keys(row)))];
+  const esc = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+  return [headers.join(','), ...rows.map(row => headers.map(key => esc(row[key])).join(','))].join('\\n');
+}}
+
+function selectedOntologyRows(names) {{
+  return names.map(name => {{
+    const meta = cultureFor(name) || {{}};
+    const variants = variantsFor(name).filter(alias => alias !== canonicalName(name));
+    return {{
+      name,
+      culture: meta.culture || 'culture non renseignee',
+      origin: meta.origin || 'origine non renseignee',
+      meaning: meta.meaning || '',
+      variants,
+      tags: nameTags(name),
+      url: behindNameUrl(name)
+    }};
+  }});
+}}
+
 function renderModules(rows, names) {{
   const box = el('modules');
   const view = el('viewSelect').value;
@@ -1769,8 +1798,24 @@ function renderModules(rows, names) {{
     </div>
   `).join('')}}</div>` : '';
   const topRows = (QUALITY.top_2025 || []).slice(0, 10).map(([name, count], index) => `<p>${{index + 1}}. ${{displayName(name)}} <span class="cultureMeta">${{count.toLocaleString('fr-FR')}} naissances 2025</span></p>`).join('');
-  const qualityHtml = `<p>Periode: ${{QUALITY.min_year}}-${{QUALITY.max_year}} · ${{QUALITY.year_count}} annees</p><p>Sexes: ${{(QUALITY.sex_values || []).join(', ')}}</p><p class="cultureMeta">${{escapeHtml(QUALITY.limits || '')}}</p>`;
+  const qualityHtml = `<p>Periode: ${{QUALITY.min_year}}-${{QUALITY.max_year}} · ${{QUALITY.year_count}} annees</p><p>Sexes: ${{(QUALITY.sex_values || []).join(', ')}}</p><p>Lignes embarquees: ${{DATA.meta.row_count.toLocaleString('fr-FR')}} · prenoms: ${{DATA.meta.name_count.toLocaleString('fr-FR')}}</p><p class="cultureMeta">${{escapeHtml(QUALITY.limits || '')}}</p>`;
   const config = escapeHtml(JSON.stringify(currentConfig(names), null, 2));
+  const saved = readStoredView();
+  const savedHtml = saved ? `<p><strong>${{escapeHtml(saved.name || 'Vue locale')}}</strong><br><span class="cultureMeta">sauvee: ${{escapeHtml(saved.saved_at || 'date inconnue')}}</span></p><textarea readonly>${{escapeHtml(JSON.stringify(saved, null, 2))}}</textarea>` : '<p>Aucune vue sauvegardee dans ce navigateur.</p>';
+  const ontologyRows = selectedOntologyRows(names).map(row => `
+    <tr>
+      <td>${{nameLink(row.name)}}</td>
+      <td>${{lookupLink('culture', row.culture)}}</td>
+      <td>${{lookupLink('origin', row.origin)}}</td>
+      <td>${{row.variants.length ? variantLinks(row.variants.slice(0, 12)) : '<span class="cultureMeta">-</span>'}}</td>
+      <td><div class="tagList">${{row.tags.slice(0, 6).map(tag => `<span class="tag" title="${{escapeHtml(tag)}}">${{escapeHtml(tag)}}</span>`).join('')}}</div></td>
+    </tr>
+  `).join('');
+  const ontologyHtml = `<table><thead><tr><th>Prenom</th><th>Culture</th><th>Origine</th><th>Variantes</th><th>Tags</th></tr></thead><tbody>${{ontologyRows || '<tr><td colspan="5">Aucun prenom selectionne.</td></tr>'}}</tbody></table>`;
+  const importHtml = `<p class="cultureMeta">Import navigateur: lit CSV/TSV/JSON et propose un mapping. L'integration persistante multi-pays demande la version Streamlit/Python.</p><input id="importFile" type="file" accept=".csv,.tsv,.json,.txt"><div class="miniActions"><select id="parserPreset"><option>CSV prenom,annee,sexe,count</option><option>TSV</option><option>JSON rows</option></select></div><div id="importPreview" class="cultureMeta"></div>`;
+  const geographyHtml = `<p>Geographie restauree comme vue de controle.</p><p class="cultureMeta">Dataset embarque actuel: national uniquement. Regions/departements seront actifs apres import d'un fichier avec <code>geographic_level</code> et <code>geographic_code</code>.</p><table><thead><tr><th>Niveau</th><th>Etat</th><th>Action</th></tr></thead><tbody><tr><td>National</td><td>Disponible</td><td>courbes actuelles</td></tr><tr><td>Region</td><td>Donnees absentes</td><td>Importer dataset regional</td></tr><tr><td>Departement</td><td>Donnees absentes</td><td>Importer dataset departemental</td></tr></tbody></table>`;
+  const mapHtml = `<p>Carte restauree comme point d'entree.</p><p class="cultureMeta">Aucun GeoJSON ni donnees territoriales embarques dans le HTML autonome. Apres import region/departement, cette vue devra rendre un choroplethe.</p>`;
+  const blockHtml = `<p>Pays actif: France · niveau: national · source: INSEE.</p><p class="cultureMeta">Comparaison pays/blocs disponible quand plusieurs pays sont importes avec une periode commune.</p><table><thead><tr><th>Bloc</th><th>Methode</th><th>Etat</th></tr></thead><tbody><tr><td>Europe</td><td>moyenne pays / frequence ponderee</td><td>en attente autres pays</td></tr><tr><td>Francophonie</td><td>periode commune</td><td>en attente imports</td></tr></tbody></table>`;
   const queryDefault = escapeHtml(JSON.stringify({{schema_version:'1.0', operator:'OR', conditions:[{{field:'first_name', operator:'contains', value:'lou'}}, {{field:'culture', operator:'contains', value:'arabe'}}]}}, null, 2));
   const intentDefault = 'populaire';
   const presetButtons = INTENT_PRESETS.map(value => `<button type="button" class="secondary" data-intent-preset="${{escapeHtml(value)}}">${{escapeHtml(value)}}</button>`).join('');
@@ -1800,8 +1845,32 @@ function renderModules(rows, names) {{
       <details class="module" data-module="tags"><summary>Systeme de tags</summary><p>Tags proposes: origine, culture, tradition, variante, commun, progression, mixte F/M, source verifiee, a verifier.</p></details>
       <details class="module" data-module="boolean_query"><summary>Requete booleenne</summary><textarea id="booleanText">${{queryDefault}}</textarea><div class="miniActions"><button type="button" id="applyBooleanBtn">Appliquer aux prenoms</button></div><p id="booleanResult" class="cultureMeta"></p></details>
     `,
+    geography: `
+      <details class="module" data-module="geography" open><summary>Comparaison geographique</summary>${{geographyHtml}}</details>
+      <details class="module" data-module="geography_import"><summary>Activer regions/departements</summary>${{importHtml}}</details>
+    `,
+    map: `
+      <details class="module" data-module="map" open><summary>Carte</summary>${{mapHtml}}</details>
+      <details class="module" data-module="map_import"><summary>Importer contours/donnees</summary>${{importHtml}}</details>
+    `,
+    blocks: `
+      <details class="module" data-module="blocks" open><summary>Pays et blocs</summary>${{blockHtml}}</details>
+      <details class="module" data-module="blocks_sources"><summary>Sources pays</summary>${{sourceRows || '<p>Aucune source externe.</p>'}}</details>
+    `,
+    import: `
+      <details class="module" data-module="import" open><summary>Datasets importes</summary>${{importHtml}}</details>
+      <details class="module" data-module="mapping"><summary>Mapping universel attendu</summary><p>Colonnes: prenom, annee, sexe, count, pays, niveau geographique, code geographique, source.</p></details>
+    `,
+    saved: `
+      <details class="module" data-module="saved" open><summary>Vues sauvegardees</summary>${{savedHtml}}<div class="miniActions"><button type="button" id="saveViewPanelBtn">Sauver vue</button><button type="button" class="secondary" id="loadViewPanelBtn">Charger vue</button><button type="button" class="secondary" id="exportViewPanelBtn">Exporter JSON</button></div></details>
+      <details class="module" data-module="config"><summary>Config courante JSON</summary><textarea id="configText">${{config}}</textarea><div class="miniActions"><button type="button" id="downloadConfigBtn">Telecharger JSON</button><button type="button" class="secondary" id="applyConfigBtn">Appliquer JSON</button></div></details>
+    `,
+    ontology: `
+      <details class="module" data-module="ontology" open><summary>Ontologie des prenoms</summary>${{ontologyHtml}}</details>
+      <details class="module" data-module="ontology_sources"><summary>Sources externes</summary><p>Behind the Name, Wikidata/Wiktionnaire en verification documentaire. Les liens (↗) ouvrent les sources.</p></details>
+    `,
     sources: `
-      <details class="module" data-module="sources" open><summary>Sources</summary>${{sourceRows || `<p><a href="${{DATA.meta.source_page}}" target="_blank" rel="noopener">${{DATA.meta.source_name}}</a></p>`}}</details>
+      <details class="module" data-module="sources" open><summary>Sources</summary>${{sourceRows || `<p><a href="${{DATA.meta.source_page}}" target="_blank" rel="noopener">${{DATA.meta.source_name}}</a></p>`}}<div class="miniActions"><button type="button" id="downloadSourcesCsvBtn">Sources CSV</button><button type="button" class="secondary" id="downloadSourcesJsonBtn">Sources JSON</button></div></details>
       <details class="module" data-module="config"><summary>Config JSON</summary><textarea id="configText">${{config}}</textarea><div class="miniActions"><button type="button" id="downloadConfigBtn">Telecharger JSON</button><button type="button" class="secondary" id="applyConfigBtn">Appliquer JSON</button></div></details>
     `,
     quality: `
@@ -1813,6 +1882,16 @@ function renderModules(rows, names) {{
   wireModuleState();
   const downloadBtn = document.getElementById('downloadConfigBtn');
   if (downloadBtn) downloadBtn.addEventListener('click', () => downloadText('config-prenoms.json', JSON.stringify(currentConfig(names), null, 2)));
+  const downloadSourcesCsvBtn = document.getElementById('downloadSourcesCsvBtn');
+  if (downloadSourcesCsvBtn) downloadSourcesCsvBtn.addEventListener('click', () => downloadText('sources-onoma.csv', csvFromObjects(SOURCE_CATALOG), 'text/csv'));
+  const downloadSourcesJsonBtn = document.getElementById('downloadSourcesJsonBtn');
+  if (downloadSourcesJsonBtn) downloadSourcesJsonBtn.addEventListener('click', () => downloadText('sources-onoma.json', JSON.stringify(SOURCE_CATALOG, null, 2)));
+  const saveViewPanelBtn = document.getElementById('saveViewPanelBtn');
+  if (saveViewPanelBtn) saveViewPanelBtn.addEventListener('click', () => {{ persistView('sauvee'); renderModules(rows, names); }});
+  const loadViewPanelBtn = document.getElementById('loadViewPanelBtn');
+  if (loadViewPanelBtn) loadViewPanelBtn.addEventListener('click', restoreStoredView);
+  const exportViewPanelBtn = document.getElementById('exportViewPanelBtn');
+  if (exportViewPanelBtn) exportViewPanelBtn.addEventListener('click', () => downloadText('vue-onoma.json', JSON.stringify(storedViewPayload(names), null, 2)));
   const applyConfigBtn = document.getElementById('applyConfigBtn');
   if (applyConfigBtn) applyConfigBtn.addEventListener('click', () => {{
     try {{ applyConfigPayload(el('configText').value); }}
