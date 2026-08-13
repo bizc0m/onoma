@@ -245,8 +245,7 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .chips {{ display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 9px; padding: 6px 0 0; }}
 .chip {{ display: inline-flex; align-items: center; gap: 6px; color: var(--name-color); white-space: nowrap; font-size: 12px; font-weight: 800; }}
 .chip input {{ width: auto; margin: 0; accent-color: currentColor; }}
-.chip .legendLine {{ width: 28px; }}
-.chip .chipSex {{ color: currentColor; font-weight: 700; }}
+.chip .legendItem {{ color: currentColor; }}
 .removeName {{ display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid #c9bfb2; border-radius: 99px; background: #fff; color: #7b1d1d; padding: 0; line-height: 1; font-weight: 800; cursor: pointer; font-size: 12px; }}
 .removeName:hover {{ background: #fff0f0; border-color: #b33f3f; }}
 .hint {{ color: var(--muted); font-size: 11px; line-height: 1.25; margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
@@ -465,7 +464,6 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
       <canvas id="chart"></canvas>
       <div id="tooltip" class="tooltip"></div>
     </div>
-    <div id="chartLegend" class="chartLegend"></div>
     <div id="cultureTop" class="cultureGrid"></div>
     <div id="cultureCompare" class="viewPanel cultureCompare"></div>
     <div id="modules" class="viewPanel moduleGrid"></div>
@@ -889,21 +887,14 @@ function renderVisibility(names) {{
     }});
     label.appendChild(cb);
     label.title = variantLabel(name);
-    const line = document.createElement('span');
-    line.className = 'legendLine';
-    line.setAttribute('aria-hidden', 'true');
-    label.appendChild(line);
-    const link = document.createElement('a');
-    link.className = 'bhLink';
-    link.href = behindNameUrl(name);
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.textContent = displayName(name) + ' (↗)';
-    label.appendChild(link);
-    const sex = document.createElement('span');
-    sex.className = 'chipSex';
-    sex.textContent = el('sexSelect').value || 'F/U · M';
-    label.appendChild(sex);
+    const solid = document.createElement('span');
+    solid.className = 'legendItem';
+    solid.innerHTML = `<span class="legendLine"></span>${{nameLink(name)}} F/U`;
+    label.appendChild(solid);
+    const dashed = document.createElement('span');
+    dashed.className = 'legendItem';
+    dashed.innerHTML = `<span class="legendLine male"></span>${{displayName(name)}} M`;
+    label.appendChild(dashed);
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'removeName';
@@ -1356,22 +1347,6 @@ function renderCultureTop(rows) {{
     card.innerHTML = `<strong>${{lookupLink('culture', culture, shortCulture(culture))}}</strong><ol>${{top.map(row).join('')}}</ol><div class="cultureMeta"><strong>2 filles</strong></div><ol>${{girls.map(row).join('') || '<li class="cultureMeta">ND</li>'}}</ol><div class="cultureMeta"><strong>2 garçons</strong></div><ol>${{boys.map(row).join('') || '<li class="cultureMeta">ND</li>'}}</ol>`;
     box.appendChild(card);
   }}
-}}
-
-function renderChartLegend(names) {{
-  const box = el('chartLegend');
-  const visible = names.filter(n => state.visible.includes(n));
-  if (!visible.length) {{
-    box.innerHTML = '<span class="cultureMeta">Aucun prenom visible.</span>';
-    return;
-  }}
-  const items = visible.map(name => {{
-    const color = COLORS[names.indexOf(name) % COLORS.length];
-    const meta = cultureFor(name);
-    const title = meta ? `${{shortCulture(meta.culture)}} · ${{shortOrigin(meta.origin)}}` : displayName(name);
-    return `<span class="legendItem" style="color:${{color}}" title="${{escapeHtml(title)}}"><span class="legendLine"></span>${{nameLink(name)}} F/U</span><span class="legendItem" style="color:${{color}}" title="${{escapeHtml(title)}}"><span class="legendLine male"></span>${{displayName(name)}} M</span>`;
-  }}).join('');
-  box.innerHTML = `${{items}}<span class="cultureMeta">ligne pleine: F/U · pointille: M</span>`;
 }}
 
 function renderCultureCompare() {{
@@ -2050,7 +2025,6 @@ function render() {{
     : '';
   el('stats').textContent = `${{DATA.meta.name_count.toLocaleString('fr-FR')}} prenoms, ${{DATA.meta.row_count.toLocaleString('fr-FR')}} lignes nationales embarquees`;
   draw(rows, names);
-  renderChartLegend(names);
   renderCultureTop(rows);
   renderCultureCompare();
   renderModules(rows, names);
