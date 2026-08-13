@@ -298,6 +298,11 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .module summary {{ cursor: pointer; font-weight: 800; font-size: 12px; }}
 .module h3 {{ margin: 0 0 8px; font-size: 13px; }}
 .module p {{ margin: 5px 0; font-size: 13px; }}
+.peakList {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin-top: 6px; }}
+.peakCard {{ display: block; border: 1px solid #eee7dd; border-radius: 6px; padding: 7px 8px; background: #fff; color: inherit; text-decoration: none; }}
+.peakCard:hover {{ border-color: var(--accent); background: #f8f4ec; }}
+.peakCard strong {{ display: inline-block; margin-bottom: 3px; }}
+.peakCard span {{ display: block; color: var(--muted); font-size: 12px; line-height: 1.25; }}
 .module textarea {{ width: 100%; min-height: 96px; border: 1px solid #bdb7ac; border-radius: 6px; padding: 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
 .miniActions {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }}
 .intentSearch {{ display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }}
@@ -312,8 +317,12 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .hidden {{ display: none !important; }}
 table {{ width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }}
 th, td {{ padding: 7px 8px; border-bottom: 1px solid #eee7dd; text-align: right; }}
-th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) {{ text-align: left; }}
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4) {{ text-align: left; }}
 th {{ color: #4d463c; font-size: 11px; font-weight: 800; background: #fbf7ef; position: sticky; top: 0; z-index: 1; }}
+th[data-sort] {{ cursor: pointer; user-select: none; white-space: nowrap; }}
+th[data-sort]::after {{ content: ' ↕'; color: var(--muted); font-weight: 400; }}
+th[data-sort].sortAsc::after {{ content: ' ↑'; color: var(--accent); font-weight: 800; }}
+th[data-sort].sortDesc::after {{ content: ' ↓'; color: var(--accent); font-weight: 800; }}
 tbody tr:hover {{ background: #fffaf2; }}
 .nameCell {{ display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }}
 .nameCell a {{ font-weight: 800; }}
@@ -448,7 +457,7 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
     <div id="cultureCompare" class="viewPanel cultureCompare"></div>
     <div id="modules" class="viewPanel moduleGrid"></div>
     <table>
-      <thead><tr><th>Prenom</th><th>Culture</th><th>Derniere annee</th><th>Naissances F</th><th>Naissances M</th><th>Freq / 10 000</th><th>Rang total annee</th></tr></thead>
+      <thead><tr><th data-sort="name">Prenom</th><th data-sort="culture">Culture</th><th data-sort="origin">Origine</th><th>Variantes</th><th data-sort="year">Derniere annee</th><th data-sort="F">Naissances F</th><th data-sort="M">Naissances M</th><th data-sort="frequency">Freq / 10 000</th><th data-sort="totalRank">Rang total annee</th></tr></thead>
       <tbody id="tableBody"></tbody>
     </table>
   </section>
@@ -545,7 +554,7 @@ function behindNameUrl(name) {{
 }}
 function nameLink(name, label='') {{
   const text = label || displayName(name);
-  return `<a class="bhLink" href="${{escapeHtml(behindNameUrl(name))}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">BH ↗</span></a>`;
+  return `<a class="bhLink" href="${{escapeHtml(behindNameUrl(name))}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">(↗)</span></a>`;
 }}
 function behindAdvancedSearchUrl(names=parseNames(el('namesInput').value), keywords='') {{
   const params = new URLSearchParams();
@@ -576,6 +585,13 @@ function openBehindAdvanced(keywords='') {{
 }}
 function variantLinks(list) {{
   return list.map(alias => nameLink(alias)).join(', ');
+}}
+function lookupLink(kind, value) {{
+  const label = String(value || '').trim();
+  if (!label) return '';
+  const path = kind === 'origin' ? 'origin' : 'usage';
+  const slug = normalize(label).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\\s+/g, '-');
+  return `<a class="bhLink" href="https://www.behindthename.com/names/${{path}}/${{encodeURIComponent(slug)}}" target="_blank" rel="noopener">${{escapeHtml(label)}} <span aria-hidden="true">(↗)</span></a>`;
 }}
 function originFor(name) {{
   const meta = cultureFor(name);
@@ -733,7 +749,7 @@ function shareValue() {{
   return location.href;
 }}
 
-const state = {{ visible: [], visibleInitialized: false, knownNames: [], moduleOpen: {{}}, autoPeriod: false, autoPeriodNamesKey: '' }};
+const state = {{ visible: [], visibleInitialized: false, knownNames: [], moduleOpen: {{}}, autoPeriod: false, autoPeriodNamesKey: '', tableSort: {{ key: 'name', dir: 'asc' }} }};
 const VIEW_STORE_KEY = 'prenomExplorer.view.v1';
 const intentCache = new Map();
 
@@ -1188,7 +1204,25 @@ function renderTable(rows) {{
     }}
     latest.set(key, current);
   }}
-  for (const r of [...latest.values()].sort((a,b) => a.name.localeCompare(b.name))) {{
+  const sortKey = state.tableSort.key;
+  const direction = state.tableSort.dir === 'asc' ? 1 : -1;
+  document.querySelectorAll('th[data-sort]').forEach(th => {{
+    th.classList.toggle('sortAsc', th.dataset.sort === sortKey && direction === 1);
+    th.classList.toggle('sortDesc', th.dataset.sort === sortKey && direction === -1);
+  }});
+  const valueFor = row => {{
+    const meta = cultureFor(row.name) || {{}};
+    if (sortKey === 'name') return displayName(row.name);
+    if (sortKey === 'culture') return meta.culture || '';
+    if (sortKey === 'origin') return meta.origin || '';
+    return Number(row[sortKey] || 0);
+  }};
+  const sorted = [...latest.values()].sort((a, b) => {{
+    const av = valueFor(a), bv = valueFor(b);
+    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * direction || displayName(a.name).localeCompare(displayName(b.name));
+    return String(av).localeCompare(String(bv)) * direction || displayName(a.name).localeCompare(displayName(b.name));
+  }});
+  for (const r of sorted) {{
     const tr = document.createElement('tr');
     const color = COLORS[lastNames.indexOf(r.name) % COLORS.length];
     const meta = cultureFor(r.name);
@@ -1196,11 +1230,14 @@ function renderTable(rows) {{
     const linkedName = meta && meta.url ? nameLink(r.name, nameText) : nameText;
     const tags = nameTags(r.name).slice(0, 5).map(tag => `<span class="tag">${{escapeHtml(tag)}}</span>`).join('');
     const nameCell = `<span class="nameCell"><span class="dot" style="background:${{color}}"></span>${{linkedName}}</span><div class="tagList">${{tags}}</div>`;
-    const culture = meta ? `<span>${{escapeHtml(meta.culture)}}</span><br><span class="cultureMeta">${{escapeHtml(meta.origin)}}</span>` : '<span class="cultureMeta">non renseignee</span>';
+    const culture = meta ? lookupLink('culture', meta.culture) : '<span class="cultureMeta">non renseignee</span>';
+    const origin = meta ? lookupLink('origin', meta.origin) : '<span class="cultureMeta">non renseignee</span>';
+    const variants = variantsFor(r.name).filter(alias => alias !== canonicalName(r.name));
+    const variantCell = variants.length ? variantLinks(variants.slice(0, 8)) : '<span class="cultureMeta">-</span>';
     const sourceTitle = `Source INSEE ${{nameText}} ${{r.year}}`;
     const linkMetric = value => `<a class="metricLink" href="${{sourceUrl}}" target="_blank" rel="noopener" title="${{escapeHtml(sourceTitle)}}">${{value}}</a>`;
     tr.style.borderLeft = `5px solid ${{color}}`;
-    tr.innerHTML = `<td>${{nameCell}}</td><td>${{culture}}</td><td>${{linkMetric(r.year)}}</td><td><span class="birthCount sexF">${{r.F ? linkMetric(r.F.toLocaleString('fr-FR')) : ''}}</span></td><td><span class="birthCount sexM">${{r.M ? linkMetric(r.M.toLocaleString('fr-FR')) : ''}}</span></td><td>${{linkMetric(r.frequency.toFixed(2))}}</td><td>${{r.totalRank ? linkMetric(r.totalRank) : ''}}</td>`;
+    tr.innerHTML = `<td>${{nameCell}}</td><td>${{culture}}</td><td>${{origin}}</td><td>${{variantCell}}</td><td>${{linkMetric(r.year)}}</td><td><span class="birthCount sexF">${{r.F ? linkMetric(r.F.toLocaleString('fr-FR')) : ''}}</span></td><td><span class="birthCount sexM">${{r.M ? linkMetric(r.M.toLocaleString('fr-FR')) : ''}}</span></td><td>${{linkMetric(r.frequency.toFixed(2))}}</td><td>${{r.totalRank ? linkMetric(r.totalRank) : ''}}</td>`;
     body.appendChild(tr);
   }}
 }}
@@ -1507,8 +1544,17 @@ function runBooleanNameQuery(raw) {{
 }}
 
 function intentTokens(raw) {{
-  const text = normalize(raw);
+  const text = normalize(String(raw || '').replace(/\\b(culture|origine|origin):\\s*[^,;\\s]+/gi, ' '));
   return text.split(/[^A-Z0-9]+/).filter(token => token.length > 1);
+}}
+
+function structuredIntentFilters(raw) {{
+  const filters = [];
+  String(raw || '').replace(/\\b(culture|origine|origin):\\s*([^,;\\s]+)/gi, (_, key, value) => {{
+    filters.push({{ field: key.toLowerCase().startsWith('origin') || key.toLowerCase().startsWith('origine') ? 'origin' : 'culture', value: normalize(value) }});
+    return '';
+  }});
+  return filters;
 }}
 
 function intentFlags(raw) {{
@@ -1546,6 +1592,7 @@ function languageIntentMatches(tokens, fields) {{
 
 function scoreIntentName(name, raw) {{
   const tokens = intentTokens(raw);
+  const filters = structuredIntentFilters(raw);
   const flags = intentFlags(raw);
   const meta = cultureFor(name) || {{}};
   const aliases = variantsFor(name);
@@ -1558,8 +1605,14 @@ function scoreIntentName(name, raw) {{
     meta.meaning || '',
     ...(aliases || []),
   ].map(normalize).join(' ').replace(/\\b(ISLAM|CHRISTIANISME|JUDAISME|MUSULMAN|CHRETIEN|JUIF|RELIGIEUX|SPIRITUEL|BIBLIQUE)\\b/g, ' ');
+  const filterOk = filters.every(filter => normalize(meta[filter.field] || '').includes(filter.value));
+  if (filters.length && !filterOk) return {{ name, score: 0, reasons: [], stats }};
   let score = 0;
   const reasons = [];
+  if (filters.length) {{
+    score += filters.length * 160;
+    reasons.push(...filters.map(filter => `${{filter.field}}:${{filter.value.toLowerCase()}}`));
+  }}
   const languageHits = languageIntentMatches(tokens, fields);
   if (languageHits.length) {{
     score += languageHits.length * 95;
@@ -1708,7 +1761,13 @@ function renderModules(rows, names) {{
     const variantLine = variants.length ? `<br><span class="cultureMeta">variantes: ${{variantLinks(variants)}}</span>` : '';
     return `<p><strong>${{nameLink(item.name)}}</strong><br>${{escapeHtml(item.meta.culture)}}<br><span class="cultureMeta">origine ${{escapeHtml(item.meta.origin)}} · ${{escapeHtml(item.meta.meaning || '')}}${{source}}</span>${{variantLine}}</p>`;
   }}).join('');
-  const peakRows = summaries.map(item => `<p><strong>${{displayName(item.name)}}</strong><br>pic ${{item.peakCount.count.toLocaleString('fr-FR')}} en ${{item.peakCount.year}} · freq max ${{item.peakFrequency.frequency.toFixed(2)}} · meilleur rang ${{item.bestRank ? item.bestRank.rank : 'ND'}}</p>`).join('');
+  const peakRows = summaries.length ? `<div class="peakList">${{summaries.map(item => `
+    <div class="peakCard">
+      <strong>${{nameLink(item.name)}}</strong>
+      <a class="metricLink" href="${{DATA.meta.source_page}}" target="_blank" rel="noopener" title="Source INSEE ${{escapeHtml(displayName(item.name))}}">pic ${{item.peakCount.count.toLocaleString('fr-FR')}} en ${{item.peakCount.year}}</a>
+      <span>freq max ${{item.peakFrequency.frequency.toFixed(2)}} · meilleur rang ${{item.bestRank ? item.bestRank.rank : 'ND'}}</span>
+    </div>
+  `).join('')}}</div>` : '';
   const topRows = (QUALITY.top_2025 || []).slice(0, 10).map(([name, count], index) => `<p>${{index + 1}}. ${{displayName(name)}} <span class="cultureMeta">${{count.toLocaleString('fr-FR')}} naissances 2025</span></p>`).join('');
   const qualityHtml = `<p>Periode: ${{QUALITY.min_year}}-${{QUALITY.max_year}} · ${{QUALITY.year_count}} annees</p><p>Sexes: ${{(QUALITY.sex_values || []).join(', ')}}</p><p class="cultureMeta">${{escapeHtml(QUALITY.limits || '')}}</p>`;
   const config = escapeHtml(JSON.stringify(currentConfig(names), null, 2));
@@ -1838,6 +1897,11 @@ el('suggestInput').addEventListener('input', updateSuggestions);
 el('addBtn').addEventListener('click', addSuggested);
 el('suggestInput').addEventListener('keydown', e => {{ if (e.key === 'Enter') {{ e.preventDefault(); addSuggested(); }} }});
 el('behindAdvancedBtn').addEventListener('click', () => openBehindAdvanced());
+document.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {{
+  const key = th.dataset.sort;
+  state.tableSort = state.tableSort.key === key ? {{ key, dir: state.tableSort.dir === 'asc' ? 'desc' : 'asc' }} : {{ key, dir: 'asc' }};
+  renderTable(lastRows);
+}}));
 document.querySelectorAll('.sexBtn').forEach(btn => btn.addEventListener('click', () => {{
   el('sexSelect').value = btn.getAttribute('data-sex');
   render();
