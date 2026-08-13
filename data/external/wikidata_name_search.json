@@ -1,0 +1,957 @@
+{
+  "generated_at": "2026-08-12T16:22:40+00:00",
+  "source": "Wikidata wbsearchentities",
+  "api_url": "https://www.wikidata.org/w/api.php",
+  "license": "CC0",
+  "note": "Recherche documentaire. Les resultats doivent etre verifies avant assertion forte.",
+  "names": {
+    "Emma": {
+      "wikidata_results": [
+        {
+          "id": "Q541194",
+          "label": "Emma",
+          "description": "prénom féminin",
+          "concepturi": "http://www.wikidata.org/entity/Q541194",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q541194",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Emma"
+          }
+        },
+        {
+          "id": "Q784201",
+          "label": "EMMA",
+          "description": "German-language feminist magazine",
+          "concepturi": "http://www.wikidata.org/entity/Q784201",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q784201",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "EMMA"
+          }
+        },
+        {
+          "id": "Q442697",
+          "label": "Emma",
+          "description": "chanteuse et actrice italienne",
+          "concepturi": "http://www.wikidata.org/entity/Q442697",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q442697",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Emma"
+          }
+        },
+        {
+          "id": "Q10482261",
+          "label": "Emma",
+          "description": "genus of bryozoans",
+          "concepturi": "http://www.wikidata.org/entity/Q10482261",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q10482261",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Emma"
+          }
+        },
+        {
+          "id": "Q388601",
+          "label": "Emma",
+          "description": "mini-série britannique, 1972",
+          "concepturi": "http://www.wikidata.org/entity/Q388601",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q388601",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Emma"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Emma",
+        "behind_the_name": "https://www.behindthename.com/name/Emma",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Emma"
+      }
+    },
+    "Gabriel": {
+      "wikidata_results": [
+        {
+          "id": "Q4925914",
+          "label": "Gabriel",
+          "description": "prénom masculin",
+          "concepturi": "http://www.wikidata.org/entity/Q4925914",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q4925914",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Gabriel"
+          }
+        },
+        {
+          "id": "Q16267060",
+          "label": "Gabriel",
+          "description": "nom de famille",
+          "concepturi": "http://www.wikidata.org/entity/Q16267060",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q16267060",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Gabriel"
+          }
+        },
+        {
+          "id": "Q81989",
+          "label": "Gabriel",
+          "description": "ange mentionné dans la Bible et le Coran, principal messager de Dieu",
+          "concepturi": "http://www.wikidata.org/entity/Q81989",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q81989",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Gabriel"
+          }
+        },
+        {
+          "id": "Q18107472",
+          "label": "Gabriël",
+          "description": "prénom masculin",
+          "concepturi": "http://www.wikidata.org/entity/Q18107472",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q18107472",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Gabriël"
+          }
+        },
+        {
+          "id": "Q11971424",
+          "label": "Gabriela",
+          "description": "prénom féminin",
+          "concepturi": "http://www.wikidata.org/entity/Q11971424",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q11971424",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Gabriela"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Gabriel",
+        "behind_the_name": "https://www.behindthename.com/name/Gabriel",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Gabriel"
+      }
+    },
+    "Marie": {
+      "wikidata_results": [
+        {
+          "id": "Q632104",
+          "label": "Marie",
+          "description": "prénom épicène",
+          "concepturi": "http://www.wikidata.org/entity/Q632104",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q632104",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Marie"
+          }
+        },
+        {
+          "id": "Q18070774",
+          "label": "Marie",
+          "description": "nom de famille",
+          "concepturi": "http://www.wikidata.org/entity/Q18070774",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q18070774",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Marie"
+          }
+        },
+        {
+          "id": "Q866313",
+          "label": "Marie",
+          "description": "commune française du département des Alpes-Maritimes",
+          "concepturi": "http://www.wikidata.org/entity/Q866313",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q866313",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Marie"
+          }
+        },
+        {
+          "id": "Q345",
+          "label": "Marie",
+          "description": "mère de Jésus de Nazareth",
+          "concepturi": "http://www.wikidata.org/entity/Q345",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q345",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Marie"
+          }
+        },
+        {
+          "id": "Q11606553",
+          "label": "Marie",
+          "description": "actrice et chanteuse japonaise",
+          "concepturi": "http://www.wikidata.org/entity/Q11606553",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q11606553",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Marie"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Marie",
+        "behind_the_name": "https://www.behindthename.com/name/Marie",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Marie"
+      }
+    },
+    "Mohamed": {
+      "wikidata_results": [
+        {
+          "id": "Q19729888",
+          "label": "Mohamed",
+          "description": "prénom masculin",
+          "concepturi": "http://www.wikidata.org/entity/Q19729888",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q19729888",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Mohamed"
+          }
+        },
+        {
+          "id": "Q19794110",
+          "label": "Mohamed",
+          "description": "nom de famille",
+          "concepturi": "http://www.wikidata.org/entity/Q19794110",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q19794110",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Mohamed"
+          }
+        },
+        {
+          "id": "Q5837762",
+          "label": "Mohammed",
+          "description": "prénom masculin (محمد)",
+          "concepturi": "http://www.wikidata.org/entity/Q5837762",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q5837762",
+          "match": {
+            "type": "alias",
+            "language": "fr",
+            "text": "Mohamed"
+          }
+        },
+        {
+          "id": "Q9458",
+          "label": "Mahomet",
+          "description": "chef politique arabe et fondateur de l’islam",
+          "concepturi": "http://www.wikidata.org/entity/Q9458",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q9458",
+          "match": {
+            "type": "alias",
+            "language": "fr",
+            "text": "Mohamed"
+          }
+        },
+        {
+          "id": "Q55207785",
+          "label": "Mohamed-Slim Alouini",
+          "description": "universitaire tunisien",
+          "concepturi": "http://www.wikidata.org/entity/Q55207785",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q55207785",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Mohamed-Slim Alouini"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Mohamed",
+        "behind_the_name": "https://www.behindthename.com/name/Mohamed",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Mohamed"
+      }
+    },
+    "Sarah": {
+      "wikidata_results": [
+        {
+          "id": "Q18201513",
+          "label": "Sarah",
+          "description": "prénom féminin",
+          "concepturi": "http://www.wikidata.org/entity/Q18201513",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q18201513",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Sarah"
+          }
+        },
+        {
+          "id": "Q194808",
+          "label": "Sarah",
+          "description": "Épouse d'Abraham et mère d'Isaac dans la Genèse",
+          "concepturi": "http://www.wikidata.org/entity/Q194808",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q194808",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Sarah"
+          }
+        },
+        {
+          "id": "Q29575469",
+          "label": "Sarah",
+          "description": "nom de famille",
+          "concepturi": "http://www.wikidata.org/entity/Q29575469",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q29575469",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Sarah"
+          }
+        },
+        {
+          "id": "Q110739993",
+          "label": "Sarah",
+          "description": "artiste française, membre des Elles",
+          "concepturi": "http://www.wikidata.org/entity/Q110739993",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q110739993",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Sarah"
+          }
+        },
+        {
+          "id": "Q4605",
+          "label": "Sarah Bernhardt",
+          "description": "peintre, sculptrice et comédienne française",
+          "concepturi": "http://www.wikidata.org/entity/Q4605",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q4605",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Sarah Bernhardt"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Sarah",
+        "behind_the_name": "https://www.behindthename.com/name/Sarah",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Sarah"
+      }
+    },
+    "Massinissa": {
+      "wikidata_results": [
+        {
+          "id": "Q314685",
+          "label": "Massinissa",
+          "description": "fondateur et premier roi du royaume de Numidie",
+          "concepturi": "http://www.wikidata.org/entity/Q314685",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q314685",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Massinissa"
+          }
+        },
+        {
+          "id": "Q112222553",
+          "label": "Massinissa",
+          "description": "prénom masculin",
+          "concepturi": "http://www.wikidata.org/entity/Q112222553",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q112222553",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Massinissa"
+          }
+        },
+        {
+          "id": "Q90314355",
+          "label": "Massinissa du Rif",
+          "description": "rifain",
+          "concepturi": "http://www.wikidata.org/entity/Q90314355",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q90314355",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Massinissa du Rif"
+          }
+        },
+        {
+          "id": "Q134545509",
+          "label": "Massinissa",
+          "description": "timbre d'Algérie de 2004",
+          "concepturi": "http://www.wikidata.org/entity/Q134545509",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q134545509",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Massinissa"
+          }
+        },
+        {
+          "id": "Q372663",
+          "label": "Massinissa Guermah",
+          "description": "School Student (1983–2001)",
+          "concepturi": "http://www.wikidata.org/entity/Q372663",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q372663",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Massinissa Guermah"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Massinissa",
+        "behind_the_name": "https://www.behindthename.com/name/Massinissa",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Massinissa"
+      }
+    },
+    "Jugurtha": {
+      "wikidata_results": [
+        {
+          "id": "Q156173",
+          "label": "Jugurtha",
+          "description": "roi de Numidie",
+          "concepturi": "http://www.wikidata.org/entity/Q156173",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q156173",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Jugurtha"
+          }
+        },
+        {
+          "id": "Q114516038",
+          "label": "Jugurtha",
+          "description": "prénom masculin",
+          "concepturi": "http://www.wikidata.org/entity/Q114516038",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q114516038",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Jugurtha"
+          }
+        },
+        {
+          "id": "Q43348626",
+          "label": "Jugurtha",
+          "description": "tableau d'Augusto Müller",
+          "concepturi": "http://www.wikidata.org/entity/Q43348626",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q43348626",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Jugurtha"
+          }
+        },
+        {
+          "id": "Q137295",
+          "label": "(1248) Jugurtha",
+          "description": "astéroïde de la ceinture principale d'astéroïdes",
+          "concepturi": "http://www.wikidata.org/entity/Q137295",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q137295",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Jugurtha"
+          }
+        },
+        {
+          "id": "Q1886136",
+          "label": "Jugurtha",
+          "description": "série de bande dessinée historique belge",
+          "concepturi": "http://www.wikidata.org/entity/Q1886136",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q1886136",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Jugurtha"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Jugurtha",
+        "behind_the_name": "https://www.behindthename.com/name/Jugurtha",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Jugurtha"
+      }
+    },
+    "Juba": {
+      "wikidata_results": [
+        {
+          "id": "Q1947",
+          "label": "Djouba",
+          "description": "capitale du Soudan du Sud",
+          "concepturi": "http://www.wikidata.org/entity/Q1947",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q1947",
+          "match": {
+            "type": "alias",
+            "language": "fr",
+            "text": "Juba"
+          }
+        },
+        {
+          "id": "Q10541015",
+          "label": "Juba",
+          "description": "genre d'insectes",
+          "concepturi": "http://www.wikidata.org/entity/Q10541015",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q10541015",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Juba"
+          }
+        },
+        {
+          "id": "Q37477157",
+          "label": "Juba",
+          "description": "nom de famille",
+          "concepturi": "http://www.wikidata.org/entity/Q37477157",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q37477157",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Juba"
+          }
+        },
+        {
+          "id": "Q138491",
+          "label": "Jubba",
+          "description": "fleuve de l'est de l'Afrique",
+          "concepturi": "http://www.wikidata.org/entity/Q138491",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q138491",
+          "match": {
+            "type": "alias",
+            "language": "fr",
+            "text": "Juba"
+          }
+        },
+        {
+          "id": "Q1048321",
+          "label": "William Henry Lane",
+          "description": "danseur afro-américain du XIXe siècle",
+          "concepturi": "http://www.wikidata.org/entity/Q1048321",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q1048321",
+          "match": {
+            "type": "alias",
+            "language": "fr",
+            "text": "Juba"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Juba",
+        "behind_the_name": "https://www.behindthename.com/name/Juba",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Juba"
+      }
+    },
+    "Syphax": {
+      "wikidata_results": [
+        {
+          "id": "Q3508983",
+          "label": "Syphax",
+          "description": "genre d'araignées",
+          "concepturi": "http://www.wikidata.org/entity/Q3508983",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q3508983",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Syphax"
+          }
+        },
+        {
+          "id": "Q353141",
+          "label": "Syphax",
+          "description": "roi de Numidie",
+          "concepturi": "http://www.wikidata.org/entity/Q353141",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q353141",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Syphax"
+          }
+        },
+        {
+          "id": "Q4722435",
+          "label": "Alfred Barker",
+          "description": "New Zealand doctor and photographer (1819-1873)",
+          "concepturi": "http://www.wikidata.org/entity/Q4722435",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q4722435",
+          "match": {
+            "type": "alias",
+            "language": "fr",
+            "text": "Syphax"
+          }
+        },
+        {
+          "id": "Q2064042",
+          "label": "Syphaxia",
+          "description": "genre de coléoptères",
+          "concepturi": "http://www.wikidata.org/entity/Q2064042",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q2064042",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Syphaxia"
+          }
+        },
+        {
+          "id": "Q6850942",
+          "label": "Sophax",
+          "description": "personnage de la mythologie grecque",
+          "concepturi": "http://www.wikidata.org/entity/Q6850942",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q6850942",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Syphax"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Syphax",
+        "behind_the_name": "https://www.behindthename.com/name/Syphax",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Syphax"
+      }
+    },
+    "Takfarinas": {
+      "wikidata_results": [
+        {
+          "id": "Q241270",
+          "label": "Takfarinas",
+          "description": "musicien algérien",
+          "concepturi": "http://www.wikidata.org/entity/Q241270",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q241270",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Takfarinas"
+          }
+        },
+        {
+          "id": "Q106490271",
+          "label": "Takfarinas Douicher",
+          "description": "joueur de football algérien",
+          "concepturi": "http://www.wikidata.org/entity/Q106490271",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q106490271",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Takfarinas Douicher"
+          }
+        },
+        {
+          "id": "Q106307076",
+          "label": "Takfarinas Ouchène",
+          "description": "footballeur algérien",
+          "concepturi": "http://www.wikidata.org/entity/Q106307076",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q106307076",
+          "match": {
+            "type": "label",
+            "language": "fr",
+            "text": "Takfarinas Ouchène"
+          }
+        },
+        {
+          "id": "Q140157858",
+          "label": "Takfarinas",
+          "description": "prénom masculin",
+          "concepturi": "http://www.wikidata.org/entity/Q140157858",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q140157858",
+          "match": {
+            "type": "label",
+            "language": "mul",
+            "text": "Takfarinas"
+          }
+        },
+        {
+          "id": "Q736456",
+          "label": "Tacfarinas",
+          "description": "chef de guerre berbère",
+          "concepturi": "http://www.wikidata.org/entity/Q736456",
+          "repository": "wikidata",
+          "url": "//www.wikidata.org/wiki/Q736456",
+          "match": {
+            "type": "label",
+            "language": "kab",
+            "text": "Takfarinas agellid"
+          }
+        }
+      ],
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Takfarinas",
+        "behind_the_name": "https://www.behindthename.com/name/Takfarinas",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Takfarinas"
+      }
+    },
+    "Dihya": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Dihya&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Dihya",
+        "behind_the_name": "https://www.behindthename.com/name/Dihya",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Dihya"
+      }
+    },
+    "Tin Hinan": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Tin+Hinan&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Tin+Hinan",
+        "behind_the_name": "https://www.behindthename.com/name/Tin+Hinan",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Tin+Hinan"
+      }
+    },
+    "Kahina": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Kahina&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Kahina",
+        "behind_the_name": "https://www.behindthename.com/name/Kahina",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Kahina"
+      }
+    },
+    "Aksil": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Aksil&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Aksil",
+        "behind_the_name": "https://www.behindthename.com/name/Aksil",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Aksil"
+      }
+    },
+    "Aksel": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Aksel&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Aksel",
+        "behind_the_name": "https://www.behindthename.com/name/Aksel",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Aksel"
+      }
+    },
+    "Idir": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Idir&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Idir",
+        "behind_the_name": "https://www.behindthename.com/name/Idir",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Idir"
+      }
+    },
+    "Yidir": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Yidir&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Yidir",
+        "behind_the_name": "https://www.behindthename.com/name/Yidir",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Yidir"
+      }
+    },
+    "Ghilas": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Ghilas&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Ghilas",
+        "behind_the_name": "https://www.behindthename.com/name/Ghilas",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Ghilas"
+      }
+    },
+    "Aghilas": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Aghilas&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Aghilas",
+        "behind_the_name": "https://www.behindthename.com/name/Aghilas",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Aghilas"
+      }
+    },
+    "Tiziri": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Tiziri&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Tiziri",
+        "behind_the_name": "https://www.behindthename.com/name/Tiziri",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Tiziri"
+      }
+    },
+    "Thiziri": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Thiziri&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Thiziri",
+        "behind_the_name": "https://www.behindthename.com/name/Thiziri",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Thiziri"
+      }
+    },
+    "Tifawt": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Tifawt&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Tifawt",
+        "behind_the_name": "https://www.behindthename.com/name/Tifawt",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Tifawt"
+      }
+    },
+    "Tafsut": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Tafsut&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Tafsut",
+        "behind_the_name": "https://www.behindthename.com/name/Tafsut",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Tafsut"
+      }
+    },
+    "Tilelli": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Tilelli&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Tilelli",
+        "behind_the_name": "https://www.behindthename.com/name/Tilelli",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Tilelli"
+      }
+    },
+    "Tanina": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Tanina&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Tanina",
+        "behind_the_name": "https://www.behindthename.com/name/Tanina",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Tanina"
+      }
+    },
+    "Tayri": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Tayri&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Tayri",
+        "behind_the_name": "https://www.behindthename.com/name/Tayri",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Tayri"
+      }
+    },
+    "Anzar": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Anzar&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Anzar",
+        "behind_the_name": "https://www.behindthename.com/name/Anzar",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Anzar"
+      }
+    },
+    "Ayour": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Ayour&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Ayour",
+        "behind_the_name": "https://www.behindthename.com/name/Ayour",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Ayour"
+      }
+    },
+    "Numidia": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Numidia&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Numidia",
+        "behind_the_name": "https://www.behindthename.com/name/Numidia",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Numidia"
+      }
+    },
+    "Loundja": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Loundja&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Loundja",
+        "behind_the_name": "https://www.behindthename.com/name/Loundja",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Loundja"
+      }
+    },
+    "Arezki": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Arezki&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Arezki",
+        "behind_the_name": "https://www.behindthename.com/name/Arezki",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Arezki"
+      }
+    },
+    "Akli": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Akli&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Akli",
+        "behind_the_name": "https://www.behindthename.com/name/Akli",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Akli"
+      }
+    },
+    "Amokrane": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Amokrane&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Amokrane",
+        "behind_the_name": "https://www.behindthename.com/name/Amokrane",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Amokrane"
+      }
+    },
+    "Ameziane": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Ameziane&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Ameziane",
+        "behind_the_name": "https://www.behindthename.com/name/Ameziane",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Ameziane"
+      }
+    },
+    "Massin": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Massin&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Massin",
+        "behind_the_name": "https://www.behindthename.com/name/Massin",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Massin"
+      }
+    },
+    "Youba": {
+      "error": "429 Client Error: Too Many Requests for url: https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&type=item&limit=5&search=Youba&origin=%2A",
+      "external_links": {
+        "wiktionary_fr": "https://fr.wiktionary.org/wiki/Youba",
+        "behind_the_name": "https://www.behindthename.com/name/Youba",
+        "lexilogos": "https://www.lexilogos.com/prenoms.htm?prenom=Youba"
+      }
+    }
+  }
+}

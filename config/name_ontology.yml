@@ -1,0 +1,152 @@
+version: 1
+description: >
+  Ontologie documentaire pour relier les prenoms par origine linguistique,
+  aire culturelle, usage historique et traditions. Ces categories decrivent
+  les prenoms et leurs sources, jamais l'identite personnelle d'un porteur.
+
+rules:
+  - Ne jamais deduire l'origine, la religion, le peuple ou l'identite d'une personne depuis son prenom.
+  - Distinguer origine linguistique, aire culturelle, zone d'usage et tradition religieuse.
+  - Ne pas confondre arabe et musulman, amazigh et marocain, kabyle et algerien.
+  - Toute association doit afficher ses raisons et son niveau de confiance.
+  - Une entree issue d'une liste non verifiee reste une piste, pas une attestation.
+
+external_sources:
+  wikidata:
+    name: Wikidata
+    type: knowledge_graph
+    url: https://www.wikidata.org/wiki/Wikidata:Data_access
+    api: https://www.wikidata.org/w/api.php
+    license: CC0
+    role: Recherche d'entites et identifiants documentaires.
+  wiktionary_fr:
+    name: Wiktionnaire FR
+    type: dictionary
+    url: https://fr.wiktionary.org/
+    role: Verification lexicale et etymologique manuelle.
+  behind_the_name:
+    name: Behind the Name
+    type: name_dictionary
+    url: https://www.behindthename.com/
+    role: Sens, variantes et origine des prenoms, verification manuelle.
+  lexilogos:
+    name: Lexilogos prenoms
+    type: discovery
+    url: https://www.lexilogos.com/prenoms.htm
+    role: Ressource de recherche croisee.
+
+dimensions:
+  language_origin:
+    label: Origine linguistique
+    nodes:
+      amazighe:
+        label: amazighe
+        aliases: [berbere, berbere, tamazight, kabyle, rifaine, chleuhe, touaregue, chaouie, mozabite]
+      arabe:
+        label: arabe
+        aliases: [arabic]
+      hebraique:
+        label: hebraique
+        aliases: [hebraic, hebrew, biblique]
+      germanique:
+        label: germanique
+        aliases: [germanic]
+      persane:
+        label: persane
+        aliases: [persian]
+      turque:
+        label: turque
+        aliases: [turkish, ottomane]
+      latine:
+        label: latine
+        aliases: [latin]
+      grecque:
+        label: grecque
+        aliases: [greek]
+      discutee:
+        label: discutee
+        aliases: [multiple, mixte, inconnue, debat, debattue]
+  cultural_area:
+    label: Aire culturelle
+    nodes:
+      maghreb:
+        label: Maghreb
+        aliases: [afrique du nord, nord-africaine, nord africain, north african]
+      amazigh:
+        label: monde amazigh
+        aliases: [berbere, imazighen, kabyle, rif, souss, touareg, chaoui, mzab]
+      monde_arabe:
+        label: monde arabe
+        aliases: [arabe, arabophone]
+      traditions_bibliques:
+        label: traditions bibliques
+        aliases: [biblique, judaisme, christianisme, islam]
+      europe_occidentale:
+        label: Europe occidentale
+        aliases: [europe, occidental]
+      cultures_musulmanes:
+        label: cultures musulmanes
+        aliases: [islamique, musulman, musulmanes]
+  people_or_usage_group:
+    label: Groupes culturels ou zones d'usage documentees
+    nodes:
+      imazighen:
+        label: Imazighen / Amazighs
+        aliases: [amazigh, berbere, berberes]
+      kabyles:
+        label: Kabyles
+        aliases: [kabyle, kabylie]
+      rifains:
+        label: Rifains
+        aliases: [rif, rifaine]
+      chleuhs:
+        label: Chleuhs / Souss
+        aliases: [chleuh, chleuhe, souss]
+      touaregs:
+        label: Touaregs
+        aliases: [touareg, touaregue]
+      chaouis:
+        label: Chaouis
+        aliases: [chaoui, chaouie, aures]
+      mozabites:
+        label: Mozabites
+        aliases: [mozabite, mzab]
+      arabophones:
+        label: Arabophones
+        aliases: [monde arabe, arabe]
+  religious_tradition:
+    label: Tradition religieuse documentaire
+    nodes:
+      islam:
+        label: islam
+        aliases: [musulman, coranique, islamique]
+      christianisme:
+        label: christianisme
+        aliases: [chretien, chretienne]
+      judaisme:
+        label: judaisme
+        aliases: [juif, juive]
+      non_specifique:
+        label: non specifique
+        aliases: [non specifique, secularise, aucune]
+  historical_period:
+    label: Periode documentaire
+    nodes:
+      antique:
+        label: antique
+        aliases: [antique, numide, libyque, carthaginois, maure]
+      medievale:
+        label: medievale
+        aliases: [medieval, islamique historique]
+      moderne:
+        label: moderne
+        aliases: [moderne, contemporain]
+
+association_weights:
+  same_language_origin: 3
+  same_cultural_area: 2
+  same_usage_group: 2
+  same_religious_tradition: 1
+  explicit_variant: 5
+  explicit_related_name: 4
+  same_external_entity_family: 2

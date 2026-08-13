@@ -1,0 +1,37 @@
+countries:
+  - code: FR
+    name_fr: France
+    name_en: France
+    eu_member_since: 1958-01-01
+    eu_member_until:
+  - code: BE
+    name_fr: Belgique
+    name_en: Belgium
+    eu_member_since: 1958-01-01
+    eu_member_until:
+  - code: CH
+    name_fr: Suisse
+    name_en: Switzerland
+    eu_member_since:
+    eu_member_until:
+  - code: IT
+    name_fr: Italie
+    name_en: Italy
+    eu_member_since: 1958-01-01
+    eu_member_until:
+  - code: ES
+    name_fr: Espagne
+    name_en: Spain
+    eu_member_since: 1986-01-01
+    eu_member_until:
+  - code: DK
+    name_fr: Danemark
+    name_en: Denmark
+    eu_member_since: 1973-01-01
+    eu_member_until:
+  - code: GB-EAW
+    name_fr: Angleterre et pays de Galles
+    name_en: England and Wales
+    eu_member_since: 1973-01-01
+    eu_member_until: 2020-01-31
+

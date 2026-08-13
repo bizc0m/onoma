@@ -1,0 +1,72 @@
+be_demo:
+  columns:
+    count: aantal
+    first_name: voornaam
+    geographic_code: province
+    sex: geslacht
+    year: jaar
+  country_code: BE
+  geographic_level: province
+  sex_values:
+    M: M
+    V: F
+ch_demo:
+  columns:
+    count: nombre
+    first_name: prenom
+    geographic_code: canton
+    sex: sexe
+    year: annee
+  country_code: CH
+  geographic_level: canton
+  sex_values:
+    filles: F
+    garcons: M
+fr_demo:
+  columns:
+    count: nombre
+    first_name: preusuel
+    geographic_code: dpt
+    sex: sexe
+    year: annee
+  country_code: FR
+  geographic_level: departement
+  sex_values:
+    '1': M
+    '2': F
+fr_insee_complete_1900_2025:
+  columns:
+    count: valeur
+    first_name: prenom
+    geographic_code: geographie
+    geographic_level: niveau_geographique
+    rank: rang
+    sex: sexe
+    year: periode
+  country_code: FR
+  sex_values:
+    '1': M
+    '2': F
+fr_insee_national_1900_2025:
+  columns:
+    count: valeur
+    first_name: prenom
+    rank: rang
+    sex: sexe
+    year: periode
+  country_code: FR
+  geographic_level: national
+  sex_values:
+    '1': M
+    '2': F
+it_demo:
+  columns:
+    count: numero
+    first_name: nome
+    sex: sesso
+    year: anno
+  country_code: IT
+  geographic_level: national
+  sex_values:
+    F: F
+    M: M

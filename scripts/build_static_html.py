@@ -1,0 +1,1756 @@
+from __future__ import annotations
+
+import html
+import json
+import re
+import unicodedata
+from datetime import datetime, timezone
+from pathlib import Path
+from collections import defaultdict
+
+import polars as pl
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_PATH = ROOT / "data" / "normalized" / "fr_insee_national_1900_2025.parquet"
+DICTIONARY_PATH = ROOT / "config" / "name_dictionaries.yml"
+SOURCES_PATH = ROOT / "config" / "sources.yml"
+OUT_PATH = ROOT / "outputs" / "onoma.html"
+STANDALONE_PATH = ROOT / "outputs" / "onoma-standalone.html"
+
+
+def normalize_name(value: object) -> str:
+    text = "" if value is None else str(value)
+    text = text.strip().replace("’", "'").replace("`", "'")
+    text = re.sub(r"[\s\-]+", " ", text)
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"\s+", " ", text.lower()).strip()
+
+
+def build_variant_groups(names: list[str]) -> dict[str, list[str]]:
+    by_normalized: dict[str, list[str]] = defaultdict(list)
+    for name in names:
+        by_normalized[normalize_name(name)].append(name)
+    groups: dict[str, list[str]] = {}
+    if not DICTIONARY_PATH.exists():
+        return groups
+
+    data = yaml.safe_load(DICTIONARY_PATH.read_text(encoding="utf-8")) or {}
+    for entry in data.get("names", []):
+        base_matches = by_normalized.get(normalize_name(entry.get("first_name", "")), [])
+        if not base_matches:
+            continue
+        canonical = sorted(base_matches, key=lambda name: (not name.isascii(), name))[0]
+        aliases = [canonical]
+        for match in base_matches:
+            if match not in aliases:
+                aliases.append(match)
+        for value in entry.get("variants", []) or []:
+            for match in by_normalized.get(normalize_name(value), []):
+                if match not in aliases:
+                    aliases.append(match)
+        if len(aliases) > 1:
+            groups[canonical] = aliases
+    return groups
+
+
+def load_dictionary_entries(names: list[str]) -> dict[str, dict[str, str]]:
+    by_normalized: dict[str, list[str]] = defaultdict(list)
+    for name in names:
+        by_normalized[normalize_name(name)].append(name)
+    entries: dict[str, dict[str, str]] = {}
+    if not DICTIONARY_PATH.exists():
+        return entries
+
+    data = yaml.safe_load(DICTIONARY_PATH.read_text(encoding="utf-8")) or {}
+    for entry in data.get("names", []):
+        base_matches = by_normalized.get(normalize_name(entry.get("first_name", "")), [])
+        if not base_matches:
+            continue
+        meta = {
+            "culture": str(entry.get("cultural_origin") or "culture non renseignee"),
+            "origin": str(entry.get("language_origin") or "origine non renseignee"),
+            "meaning": str(entry.get("meaning") or ""),
+            "url": str(entry.get("dictionary_url") or ""),
+            "root_url": str(entry.get("root_url") or ""),
+            "source": str(entry.get("etymology_source") or ""),
+            "variant_urls": {
+                normalize_name(key): str(value)
+                for key, value in (entry.get("variant_urls") or {}).items()
+            },
+        }
+        for match in base_matches:
+            entries[match] = meta
+        for value in entry.get("variants", []) or []:
+            for match in by_normalized.get(normalize_name(value), []):
+                entries[match] = meta
+    return entries
+
+
+def load_source_catalog() -> list[dict[str, str]]:
+    if not SOURCES_PATH.exists():
+        return []
+    data = yaml.safe_load(SOURCES_PATH.read_text(encoding="utf-8")) or {}
+    rows = []
+    for source in data.get("sources", []):
+        rows.append({str(key): "" if value is None else str(value) for key, value in source.items()})
+    return rows
+
+
+def build_payload() -> dict:
+    df = (
+        pl.scan_parquet(DATA_PATH)
+        .filter((pl.col("geographic_level") == "national") & pl.col("count").is_not_null())
+        .select(
+            "first_name_original",
+            "sex",
+            "year",
+            "count",
+            "rank",
+            "frequency_per_10000",
+        )
+        .sort(["first_name_original", "sex", "year"])
+        .collect()
+    )
+    year_counts = df.group_by("year").agg(pl.col("count").sum().alias("count")).sort("year")
+    top_2025 = (
+        df.filter(pl.col("year") == 2025)
+        .group_by("first_name_original")
+        .agg(pl.col("count").sum().alias("count"))
+        .sort("count", descending=True)
+        .head(20)
+    )
+    names = df.get_column("first_name_original").unique().sort().to_list()
+    name_index = {name: index for index, name in enumerate(names)}
+    sex_index = {"F": 0, "M": 1, "U": 2}
+    rows = []
+    for row in df.iter_rows(named=True):
+        rows.append(
+            [
+                name_index[row["first_name_original"]],
+                sex_index.get(row["sex"], 2),
+                int(row["year"]) - 1900,
+                int(row["count"]),
+                int(row["rank"] or 0),
+                int(round(float(row["frequency_per_10000"] or 0) * 100)),
+            ]
+        )
+    totals = (
+        df.group_by("first_name_original")
+        .agg(
+            pl.col("count").sum().alias("total_count"),
+            pl.when(pl.col("year") >= 2021)
+            .then(pl.col("count"))
+            .otherwise(0)
+            .sum()
+            .alias("recent_count"),
+            pl.when((pl.col("year") >= 2016) & (pl.col("year") <= 2020))
+            .then(pl.col("count"))
+            .otherwise(0)
+            .sum()
+            .alias("previous_count"),
+        )
+    )
+    stats_by_name = {
+        row["first_name_original"]: [
+            int(row["total_count"] or 0),
+            int(row["recent_count"] or 0),
+            int((row["recent_count"] or 0) - (row["previous_count"] or 0)),
+        ]
+        for row in totals.iter_rows(named=True)
+    }
+    return {
+        "meta": {
+            "title": "Onoma",
+            "slogan": "Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires.",
+            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "country": "France",
+            "level": "national",
+            "period": "1900-2025",
+            "row_count": len(rows),
+            "name_count": len(names),
+            "source_name": "INSEE - Fichier des prenoms 2025",
+            "source_page": "https://www.insee.fr/fr/statistiques/8595130?sommaire=8595113",
+            "download_url": "https://www.insee.fr/fr/statistiques/fichier/8595130/prenoms-2025-nat_csv.zip",
+            "notes": "Effectifs arrondis au multiple de 5. Avant 2012: France hors Mayotte. Une absence de ligne ne signifie pas zero.",
+        },
+        "names": names,
+        "variant_groups": build_variant_groups(names),
+        "name_culture": load_dictionary_entries(names),
+        "name_stats": [stats_by_name.get(name, [0, 0, 0]) for name in names],
+        "source_catalog": load_source_catalog(),
+        "quality": {
+            "min_year": int(df["year"].min()),
+            "max_year": int(df["year"].max()),
+            "year_count": int(df["year"].n_unique()),
+            "sex_values": sorted(df["sex"].unique().to_list()),
+            "year_totals": [[int(row["year"]), int(row["count"])] for row in year_counts.iter_rows(named=True)],
+            "top_2025": [[row["first_name_original"], int(row["count"])] for row in top_2025.iter_rows(named=True)],
+            "limits": "HTML autonome: donnees nationales INSEE uniquement; fonctions geographiques masquees sans donnees regions/departements.",
+        },
+        "rows": rows,
+    }
+
+
+def render_html(payload: dict) -> str:
+    payload_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    escaped_payload = html.escape(payload_json, quote=False)
+    return f"""<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Onoma - Anthroponym. Explore les prenoms personnels, leurs cultures et leurs histoires avec statistiques INSEE, variantes et origines documentees.">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%23126a67"/><path d="M18 36c0-11 7-19 16-19s16 8 16 19c0 7-4 12-9 12-4 0-7-3-7-7V27h7v14c0 1 1 2 2 2 2 0 4-3 4-7 0-8-5-14-13-14s-13 6-13 14c0 8 5 14 13 14 3 0 6-1 9-3l3 5c-4 2-8 4-12 4-10 0-17-8-17-20z" fill="white"/></svg>'>
+<title>Onoma - Anthroponym</title>
+<style>
+:root {{
+  color-scheme: light;
+  --bg: #f7f5f0;
+  --panel: #ffffff;
+  --ink: #161616;
+  --muted: #666;
+  --line: #d8d2c7;
+  --accent: #126a67;
+}}
+* {{ box-sizing: border-box; }}
+body {{ margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }}
+header {{ padding: 14px 24px 10px; border-bottom: 1px solid var(--line); background: #fffaf2; }}
+.brand {{ display: flex; align-items: center; gap: 10px; }}
+.logoMark {{ width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: white; display: grid; place-items: center; font-weight: 900; font-size: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.24); }}
+h1 {{ margin: 0; font-size: 24px; letter-spacing: 0; }}
+.meta {{ margin-top: 6px; color: var(--muted); font-size: 13px; }}
+main {{ display: grid; grid-template-columns: 1fr; gap: 10px; max-width: 1680px; margin: 0 auto; padding: 12px 18px 24px; }}
+section {{ background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }}
+label {{ display: block; font-size: 10px; font-weight: 800; margin: 0 0 3px; color: #333; white-space: nowrap; text-transform: uppercase; letter-spacing: .02em; }}
+input, select, button {{ font: inherit; }}
+input, select {{ width: 100%; border: 1px solid #bdb7ac; border-radius: 6px; padding: 6px 8px; background: white; color: var(--ink); min-height: 34px; font-size: 14px; }}
+button {{ border: 1px solid #1c5552; background: var(--accent); color: white; border-radius: 6px; padding: 6px 9px; cursor: pointer; min-height: 34px; white-space: nowrap; transition: transform .16s ease, background .16s ease, border-color .16s ease; font-size: 14px; }}
+button:hover {{ background: #0f5d5a; }}
+button:active {{ transform: translateY(1px); }}
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {{ outline: 2px solid #126a67; outline-offset: 2px; }}
+button.secondary {{ background: white; color: #174b48; }}
+button.secondary:hover {{ background: #f4f0e8; }}
+.controls {{ overflow-x: auto; }}
+.controlLine {{ display: grid; grid-template-columns: 190px 64px minmax(280px, 1fr) 98px 132px 108px 132px 70px 40px 40px 74px 74px; gap: 6px; align-items: end; min-width: 1320px; }}
+.controlField {{ min-width: 0; }}
+.controlButton {{ display: flex; align-items: end; }}
+.cultureOnly {{ display: none; }}
+.controls.showCulture .cultureOnly {{ display: block; }}
+.controls.showCulture .controlLine {{ grid-template-columns: 170px 60px minmax(240px, 1fr) 94px 126px 104px 110px 110px 126px 64px 38px 38px 70px 70px; min-width: 1460px; }}
+.chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }}
+.chip {{ display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-left-width: 7px; border-radius: 6px; padding: 4px 6px; background: #fff; font-size: 12px; font-weight: 700; }}
+.chip input {{ width: auto; margin: 0; }}
+.removeName {{ display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid #c9bfb2; border-radius: 99px; background: #fff; color: #7b1d1d; padding: 0; line-height: 1; font-weight: 800; cursor: pointer; font-size: 12px; }}
+.removeName:hover {{ background: #fff0f0; border-color: #b33f3f; }}
+.hint {{ color: var(--muted); font-size: 11px; line-height: 1.25; margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.measureHelp {{ margin-top: 4px; min-height: 15px; color: #5a5148; font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.periodField {{ min-width: 140px; }}
+.periodHead {{ display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 800; color: #333; }}
+.periodSliders {{ position: relative; height: 34px; display: grid; align-items: center; }}
+.periodSliders input[type="range"] {{ grid-area: 1 / 1; width: 100%; padding: 0; min-height: 0; accent-color: var(--accent); background: transparent; }}
+.periodInputs {{ display: none; }}
+.urlBox {{ margin-top: 7px; font-size: 11px; display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; }}
+.urlBox label {{ margin: 0; }}
+.urlBox input {{ font-size: 11px; padding: 5px 7px; min-height: 28px; }}
+.sexToggle {{ display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #bdb7ac; border-radius: 6px; overflow: hidden; min-height: 34px; background: #fff; }}
+.sexBtn {{ border: 0; border-right: 1px solid #d8d2c7; border-radius: 0; background: #fff; color: #333; min-height: 32px; padding: 4px 6px; font-weight: 800; }}
+.sexBtn:last-child {{ border-right: 0; }}
+.sexBtn.active {{ background: var(--accent); color: #fff; }}
+.visuallyHidden {{ position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }}
+.controlMeta {{ margin-top: 8px; }}
+.controlMeta summary {{ cursor: pointer; font-size: 11px; font-weight: 800; color: #4d463c; }}
+.viewActions {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 7px; }}
+.viewActions button {{ min-height: 28px; padding: 4px 7px; font-size: 11px; }}
+.statusPill {{ color: var(--muted); font-size: 11px; }}
+#chart {{ width: 100%; height: 540px; display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; }}
+.chartWrap {{ position: relative; }}
+.tooltip {{ position: absolute; pointer-events: auto; display: none; z-index: 2; max-width: 270px; border: 1px solid #1f2933; border-radius: 6px; padding: 7px 9px; background: rgba(255,255,255,.96); color: #111; box-shadow: 0 6px 18px rgba(0,0,0,.14); font-size: 13px; line-height: 1.35; }}
+.tooltip strong {{ display: block; }}
+.tooltip a {{ color: inherit; text-decoration: underline; text-underline-offset: 2px; }}
+.toolbar {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; }}
+.stats {{ color: var(--muted); font-size: 13px; }}
+.cultureGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }}
+.cultureCard {{ border: 1px solid #e0d8cc; border-radius: 6px; padding: 10px; background: #fffdf9; }}
+.cultureCard strong {{ display: block; font-size: 13px; margin-bottom: 6px; }}
+.cultureCard ol {{ margin: 0; padding-left: 20px; font-size: 13px; }}
+.cultureCard li {{ margin: 3px 0; }}
+.cultureMeta {{ color: var(--muted); font-size: 12px; }}
+.chartLegend {{ display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; padding: 8px 2px 0; font-size: 12px; color: #3f3a33; }}
+.legendItem {{ display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }}
+.legendLine {{ width: 26px; height: 0; border-top: 3px solid currentColor; }}
+.legendLine.male {{ border-top-style: dashed; }}
+.tagList {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }}
+.tag {{ display:inline-flex; border:1px solid #d8d2c7; border-radius:4px; padding:2px 6px; font-size:11px; background:#fff; color:#4d463c; }}
+.viewPanel {{ margin-top: 12px; }}
+.panelTitle {{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 2px 0 8px; }}
+.panelTitle h2 {{ margin: 0; font-size: 15px; }}
+.panelTitle span {{ color: var(--muted); font-size: 12px; }}
+.cultureCompare {{ margin-top: 0; overflow-x: auto; }}
+.cultureCompare table {{ min-width: 980px; margin-top: 0; }}
+.barCell {{ display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; min-width: 160px; }}
+.barTrack {{ height: 8px; background: #eee7dd; border-radius: 99px; overflow: hidden; }}
+.barFill {{ height: 100%; background: var(--accent); border-radius: 99px; }}
+.moduleGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }}
+.module {{ border: 1px solid #e0d8cc; border-radius: 6px; padding: 8px 9px; background: #fffdf9; min-height: 0; }}
+.module summary {{ cursor: pointer; font-weight: 800; font-size: 12px; }}
+.module h3 {{ margin: 0 0 8px; font-size: 13px; }}
+.module p {{ margin: 5px 0; font-size: 13px; }}
+.module textarea {{ width: 100%; min-height: 96px; border: 1px solid #bdb7ac; border-radius: 6px; padding: 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
+.miniActions {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }}
+.intentSearch {{ display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }}
+.intentSearch input {{ min-width: 220px; }}
+.presetRow {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }}
+.presetRow button {{ padding: 4px 7px; min-height: 0; font-size: 11px; }}
+.resultList {{ display: grid; gap: 6px; margin-top: 8px; }}
+.resultItem {{ display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; border: 1px solid #eee7dd; border-radius: 6px; padding: 6px 8px; background: #fff; }}
+.resultName {{ font-weight: 800; }}
+.resultWhy {{ color: var(--muted); font-size: 12px; }}
+.resultItem button {{ padding: 5px 8px; min-height: 0; font-size: 12px; }}
+.hidden {{ display: none !important; }}
+table {{ width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }}
+th, td {{ padding: 7px 8px; border-bottom: 1px solid #eee7dd; text-align: right; }}
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) {{ text-align: left; }}
+th {{ color: #4d463c; font-size: 11px; font-weight: 800; background: #fbf7ef; position: sticky; top: 0; z-index: 1; }}
+tbody tr:hover {{ background: #fffaf2; }}
+.nameCell {{ display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }}
+.nameCell a {{ font-weight: 800; }}
+.dot {{ display: inline-block; width: 11px; height: 11px; border-radius: 99px; border: 1px solid rgba(0,0,0,.25); }}
+.birthCount {{ font-weight: 800; }}
+.birthCount.sexM {{ color: #1f63d4; }}
+.birthCount.sexF {{ color: #c2255c; }}
+.birthCount.sexU {{ color: #555; }}
+.metricLink {{ color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }}
+.metricLink:hover {{ color: #0b5f9a; }}
+a {{ color: #0b5f9a; }}
+@media print {{ .controls, .module, .urlBox, .hint {{ display:none !important; }} body {{ background:#fff; }} main {{ max-width:none; padding:0; }} section {{ border:0; }} #chart {{ height:520px; }} }}
+@media (max-width: 900px) {{ main {{ padding: 10px; }} #chart {{ height: 420px; }} .controlLine {{ min-width: 1260px; }} }}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logoMark" aria-hidden="true">O</div><h1>Onoma</h1></div>
+  <div class="meta">Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires.</div>
+</header>
+<main>
+  <section class="controls">
+    <div class="controlLine">
+      <div class="controlField">
+        <label for="suggestInput">Suggestion</label>
+        <input id="suggestInput" list="nameList" placeholder="lou, moh, arn">
+        <datalist id="nameList"></datalist>
+        <div id="suggestHelp" class="measureHelp"></div>
+      </div>
+      <div class="controlButton">
+        <button id="addBtn" type="button">Ajouter</button>
+      </div>
+      <div class="controlField">
+        <label for="namesInput">Prenoms</label>
+        <input id="namesInput" value="EMMA, GABRIEL, ARNAUD, MOHAMMED, JADE" spellcheck="false">
+      </div>
+      <div class="controlField sexField">
+        <label for="sexSelect">Sexe</label>
+        <select id="sexSelect" class="visuallyHidden" tabindex="-1" aria-hidden="true">
+          <option value="">Tous</option>
+          <option value="F">Filles</option>
+          <option value="M">Garcons</option>
+        </select>
+        <div class="sexToggle" role="group" aria-label="Sexe">
+          <button class="sexBtn active" type="button" data-sex="">Tous</button>
+          <button class="sexBtn" type="button" data-sex="F">F</button>
+          <button class="sexBtn" type="button" data-sex="M">M</button>
+        </div>
+      </div>
+      <div class="controlField">
+        <label for="measureSelect">Mesure</label>
+        <select id="measureSelect">
+          <option value="count">Naissances</option>
+          <option value="frequency">Freq / 10k</option>
+          <option value="rank">Rang</option>
+          <option value="totalRank">Rang total</option>
+        </select>
+        <div id="measureHelp" class="measureHelp"></div>
+      </div>
+      <div class="controlField">
+        <label for="viewSelect">Vue</label>
+        <select id="viewSelect">
+          <option value="year">Annee</option>
+          <option value="decade">Decennie</option>
+          <option value="culture">Culture</option>
+          <option value="sources">Sources</option>
+          <option value="quality">Qualite</option>
+        </select>
+      </div>
+      <div class="controlField cultureOnly">
+        <label for="originASelect">Origine A</label>
+        <select id="originASelect"></select>
+      </div>
+      <div class="controlField cultureOnly">
+        <label for="originBSelect">Origine B</label>
+        <select id="originBSelect"></select>
+      </div>
+      <div class="controlField periodField">
+        <div class="periodHead"><span>Periode</span><span id="periodLabel">2000-2025</span></div>
+        <div class="periodSliders">
+          <input id="fromRange" type="range" min="1900" max="2025" value="2000">
+          <input id="toRange" type="range" min="1900" max="2025" value="2025">
+        </div>
+        <div class="periodInputs">
+          <input id="fromInput" type="number" min="1900" max="2025" value="2000">
+          <input id="toInput" type="number" min="1900" max="2025" value="2025">
+        </div>
+      </div>
+      <div class="controlButton">
+        <button id="copyUrlBtn" class="secondary" type="button" title="Copier l'URL">URL</button>
+      </div>
+      <div class="controlButton">
+        <button id="pngBtn" class="secondary" type="button">PNG</button>
+      </div>
+      <div class="controlButton">
+        <button id="pdfBtn" class="secondary" type="button">PDF</button>
+      </div>
+      <div class="controlButton">
+        <button id="saveViewBtn" class="secondary" type="button">Sauver</button>
+      </div>
+      <div class="controlButton">
+        <button id="loadViewBtn" class="secondary" type="button">Charger</button>
+      </div>
+    </div>
+    <div id="visibility" class="chips"></div>
+    <details class="controlMeta">
+      <summary>Options / partage</summary>
+      <p class="hint">Coche = visible. Croix = supprimer. L'URL garde la requete. Sauver/Charger utilise le stockage interne du navigateur.</p>
+      <div class="urlBox">
+        <label for="shareUrl">URL partageable</label>
+        <input id="shareUrl" readonly>
+      </div>
+      <div class="viewActions">
+        <button id="openModulesBtn" class="secondary" type="button">Ouvrir modules</button>
+        <button id="closeModulesBtn" class="secondary" type="button">Fermer modules</button>
+        <span id="viewStoreStatus" class="statusPill"></span>
+      </div>
+    </details>
+  </section>
+  <section>
+    <div class="toolbar">
+      <div class="stats" id="stats"></div>
+      <div class="stats" id="urlState"></div>
+    </div>
+    <div class="chartWrap">
+      <canvas id="chart"></canvas>
+      <div id="tooltip" class="tooltip"></div>
+    </div>
+    <div id="chartLegend" class="chartLegend"></div>
+    <div id="cultureTop" class="cultureGrid"></div>
+    <div id="cultureCompare" class="viewPanel cultureCompare"></div>
+    <div id="modules" class="viewPanel moduleGrid"></div>
+    <table>
+      <thead><tr><th>Prenom</th><th>Culture</th><th>Derniere annee</th><th>Naissances F</th><th>Naissances M</th><th>Freq / 10 000</th><th>Rang total annee</th></tr></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </section>
+</main>
+<section style="margin:0 24px 24px">
+  <strong>Sources</strong><br>
+  INSEE - Fichier des prenoms 2025:
+  <a href="https://www.insee.fr/fr/statistiques/8595130?sommaire=8595113">page source</a>,
+  <a href="https://www.insee.fr/fr/statistiques/fichier/8595130/prenoms-2025-nat_csv.zip">fichier national</a>.
+  Behind the Name - sens, origine, usages, variantes et cultures:
+  <a href="https://www.behindthename.com/name/" target="_blank" rel="noopener">recherche prenom</a>,
+  <a href="https://www.behindthename.com/name/jade" target="_blank" rel="noopener">exemple Jade</a>.
+  Les chiffres viennent de l'INSEE; Behind the Name sert de source documentaire pour l'etymologie et les variantes.
+  Effectifs arrondis au multiple de 5. Avant 2012: France hors Mayotte. Une absence de ligne ne signifie pas zero.
+</section>
+<script id="payload" type="application/json">{escaped_payload}</script>
+<script>
+const DATA = JSON.parse(document.getElementById('payload').textContent);
+const NAMES = DATA.names;
+const VARIANT_GROUPS = DATA.variant_groups || {{}};
+const CULTURE_META = DATA.name_culture || {{}};
+const NAME_STATS = DATA.name_stats || [];
+const SOURCE_CATALOG = DATA.source_catalog || [];
+const QUALITY = DATA.quality || {{}};
+const SEX = ['F','M','U'];
+const COLORS = ['#126a67','#b33f62','#4f6bed','#b56512','#6a4c93','#2f9e44','#d9480f','#0b7285','#ad2d2d','#5c940d','#7048e8','#087f5b'];
+const MAX_NAMES = 12;
+const INTENT_PRESETS = ['hebraique force', 'arabe foi populaire', 'latin douceur', 'espagnol pierre', 'germanique pouvoir', 'biblique classique', 'court tendance', 'nature rare'];
+const VALUE_RULES = [
+  {{ label: 'force', re: /\\b(FORCE|FORT|PUISSANT|POUVOIR|ROI|AIGLE|PROTECTION|COURAGE)\\b/, fields: /FORCE|FORT|POUVOIR|AIGLE|DIEU|ROI|GABRIEL|ARNAUD|ARNOLD|MOHAM|AHMED/ }},
+  {{ label: 'foi', re: /\\b(FOI|DIEU|RELIGIEUX|SPIRITUEL|BIBLIQUE|ISLAM|CHRETIEN|JUIF)\\b/, fields: /DIEU|BIBLIQUE|HEBRAIQUE|ARAMEEN|ISLAM|CHRISTIANISME|JUDAISME|GABRIEL|MARIE|JESUS|MOHAM|SARAH/ }},
+  {{ label: 'douceur', re: /\\b(DOUX|DOUCE|TENDRE|PAIX|CALME|POETIQUE|AMOUR)\\b/, fields: /LUNE|LUNA|MARIE|SARA|SARAH|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE/ }},
+  {{ label: 'nature', re: /\\b(NATURE|LUNE|PIERRE|MINERAL|FLEUR|EAU|TERRE)\\b/, fields: /LUNE|LUNA|PIERRE|MINERAL|JADE|NATURE|TERRE|EAU|FLEUR/ }},
+  {{ label: 'sagesse', re: /\\b(SAGESSE|SAGE|LUMIERE|VERITE|INTELLIGENCE)\\b/, fields: /SAGE|SAGESSE|LUMIERE|VERITE|SOPH|CLAR/ }},
+  {{ label: 'amour', re: /\\b(AMOUR|AIMER|AIME|TENDRESSE)\\b/, fields: /AMOUR|AIMER|AIME|AMADEO|AMADEUS|AMEDEE/ }},
+];
+let hoverPoints = [];
+let lastRows = [];
+let lastNames = [];
+const byName = new Map();
+for (const r of DATA.rows) {{
+  const name = NAMES[r[0]];
+  if (!byName.has(name)) byName.set(name, []);
+  byName.get(name).push(r);
+}}
+
+const el = id => document.getElementById(id);
+const normalize = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[\\s-]+/g, ' ').toUpperCase().trim();
+const displayName = name => normalize(name);
+const escapeHtml = s => String(s || '').replace(/[&<>"']/g, ch => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[ch]));
+const nameIndex = new Map(NAMES.map((n, i) => [n, i]));
+const exactNameByKey = new Map(NAMES.map(n => [normalize(n), n]));
+const aliasToCanonical = new Map(NAMES.map(n => [normalize(n), n]));
+for (const [canonical, aliases] of Object.entries(VARIANT_GROUPS)) {{
+  aliasToCanonical.set(normalize(canonical), canonical);
+  for (const alias of aliases) aliasToCanonical.set(normalize(alias), canonical);
+}}
+function canonicalName(value) {{
+  const key = normalize(value);
+  return aliasToCanonical.get(key) || exactNameByKey.get(key) || String(value || '').toUpperCase();
+}}
+function variantsFor(name) {{
+  const canonical = canonicalName(name);
+  const aliases = VARIANT_GROUPS[canonical] || [canonical];
+  return aliases.filter(alias => byName.has(alias));
+}}
+function statsFor(name) {{
+  const stats = [0, 0, 0];
+  for (const alias of variantsFor(name)) {{
+    const item = NAME_STATS[nameIndex.get(alias)] || [0, 0, 0];
+    stats[0] += item[0] || 0;
+    stats[1] += item[1] || 0;
+    stats[2] += item[2] || 0;
+  }}
+  return stats;
+}}
+function cultureFor(name) {{
+  const canonical = canonicalName(name);
+  return CULTURE_META[canonical] || CULTURE_META[name] || null;
+}}
+function cultureText(name) {{
+  const meta = cultureFor(name);
+  if (!meta) return 'culture non renseignee';
+  return `${{meta.culture}} · origine ${{meta.origin}}`;
+}}
+function behindNameSlug(name) {{
+  return normalize(name).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\\s+/g, '-');
+}}
+function behindNameUrl(name) {{
+  const meta = cultureFor(name);
+  const key = normalize(name).toLowerCase();
+  if (meta && meta.variant_urls && meta.variant_urls[key]) return meta.variant_urls[key];
+  if (meta && normalize(canonicalName(name)) === normalize(name) && meta.url) return meta.url;
+  return 'https://www.behindthename.com/name/' + encodeURIComponent(behindNameSlug(name));
+}}
+function nameLink(name, label='') {{
+  return `<a href="${{escapeHtml(behindNameUrl(name))}}" target="_blank" rel="noopener">${{escapeHtml(label || displayName(name))}}</a>`;
+}}
+function variantLinks(list) {{
+  return list.map(alias => nameLink(alias)).join(', ');
+}}
+function originFor(name) {{
+  const meta = cultureFor(name);
+  return meta && meta.origin ? meta.origin : 'origine non renseignee';
+}}
+function cultureRuleUrl(value) {{
+  return 'https://fr.wikipedia.org/w/index.php?search=' + encodeURIComponent(value + ' prénom origine règles choix prénom');
+}}
+function nameTags(name) {{
+  const meta = cultureFor(name);
+  const tags = [];
+  if (meta && meta.origin) tags.push('origine:' + meta.origin);
+  if (meta && meta.culture) tags.push('culture:' + meta.culture);
+  for (const alias of variantsFor(name).filter(alias => alias !== canonicalName(name))) tags.push('variante:' + displayName(alias));
+  const stats = statsFor(name);
+  if (stats[2] > 0) tags.push('progression');
+  if (stats[0] > 10000) tags.push('commun');
+  return tags;
+}}
+function originOptions() {{
+  return [...new Set(Object.values(CULTURE_META).map(meta => meta.origin).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}}
+function populateOriginSelects() {{
+  const origins = originOptions();
+  const first = origins[0] || '';
+  const second = origins.find(origin => origin !== first) || first;
+  for (const id of ['originASelect', 'originBSelect']) {{
+    const select = el(id);
+    if (!select || select.options.length) continue;
+    select.innerHTML = origins.map(origin => `<option value="${{escapeHtml(origin)}}">${{escapeHtml(origin)}}</option>`).join('');
+  }}
+  if (el('originASelect') && !el('originASelect').value) el('originASelect').value = first;
+  if (el('originBSelect') && !el('originBSelect').value) el('originBSelect').value = second;
+}}
+function syncOriginPair(changedId='') {{
+  const a = el('originASelect');
+  const b = el('originBSelect');
+  const origins = originOptions();
+  if (!a || !b || origins.length < 2) return;
+  if (a.value && b.value && a.value === b.value) {{
+    const replacement = origins.find(origin => origin !== a.value) || '';
+    if (changedId === 'originBSelect') a.value = replacement;
+    else b.value = replacement;
+  }}
+}}
+function syncSexButtons() {{
+  const value = el('sexSelect').value;
+  document.querySelectorAll('.sexBtn').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-sex') === value));
+}}
+function syncPeriodFromInputs() {{
+  let from = Math.max(1900, Math.min(2025, parseInt(el('fromInput').value || '1900', 10)));
+  let to = Math.max(1900, Math.min(2025, parseInt(el('toInput').value || '2025', 10)));
+  if (from > to) [from, to] = [to, from];
+  el('fromInput').value = from;
+  el('toInput').value = to;
+  el('fromRange').value = from;
+  el('toRange').value = to;
+  el('periodLabel').textContent = `${{from}}-${{to}}`;
+}}
+function syncPeriodFromRanges(changedId='') {{
+  let from = parseInt(el('fromRange').value || '1900', 10);
+  let to = parseInt(el('toRange').value || '2025', 10);
+  if (from > to) {{
+    if (changedId === 'fromRange') to = from;
+    else from = to;
+  }}
+  el('fromInput').value = from;
+  el('toInput').value = to;
+  el('fromRange').value = from;
+  el('toRange').value = to;
+  el('periodLabel').textContent = `${{from}}-${{to}}`;
+}}
+function variantLabel(name) {{
+  const canonical = canonicalName(name);
+  const variants = variantsFor(canonical).filter(alias => alias !== canonical);
+  return variants.length ? `${{displayName(canonical)}} (variantes: ${{variants.map(displayName).join(', ')}})` : displayName(canonical);
+}}
+const parseNames = raw => [...new Set((raw || '').replaceAll(';', ',').split(',').map(x => x.trim()).filter(Boolean).map(x => {{
+  return canonicalName(x);
+}}))].slice(0, MAX_NAMES);
+
+const annualTotalRank = (() => {{
+  const groups = new Map();
+  for (const r of DATA.rows) {{
+    const name = canonicalName(NAMES[r[0]]);
+    const year = r[2] + 1900;
+    const sx = SEX[r[1]];
+    for (const scope of ['ALL', sx]) {{
+      const key = `${{year}}|${{scope}}`;
+      if (!groups.has(key)) groups.set(key, new Map());
+      const counts = groups.get(key);
+      counts.set(name, (counts.get(name) || 0) + r[3]);
+    }}
+  }}
+  const ranks = new Map();
+  for (const [key, counts] of groups) {{
+    [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || displayName(a[0]).localeCompare(displayName(b[0])))
+      .forEach(([name], index) => ranks.set(`${{key}}|${{name}}`, index + 1));
+  }}
+  return ranks;
+}})();
+
+function totalRankFor(row) {{
+  const scope = el('sexSelect').value || 'ALL';
+  return annualTotalRank.get(`${{row.year}}|${{scope}}|${{row.name}}`) || 0;
+}}
+
+function readState() {{
+  const hash = location.hash.startsWith('#') ? location.hash.slice(1) : '';
+  const p = new URLSearchParams(hash);
+  if (p.get('names')) el('namesInput').value = p.get('names');
+  if (p.has('visible')) {{
+    state.visible = p.get('visible') ? p.get('visible').split(',').filter(Boolean).map(canonicalName) : [];
+    state.visibleInitialized = true;
+  }}
+  if (p.get('sex') !== null) el('sexSelect').value = p.get('sex');
+  if (p.get('measure')) el('measureSelect').value = p.get('measure');
+  if (p.get('view')) el('viewSelect').value = p.get('view');
+  populateOriginSelects();
+  if (p.get('originA')) el('originASelect').value = p.get('originA');
+  if (p.get('originB')) el('originBSelect').value = p.get('originB');
+  syncOriginPair();
+  if (p.get('from')) el('fromInput').value = p.get('from');
+  if (p.get('to')) el('toInput').value = p.get('to');
+}}
+
+function writeState(names) {{
+  const p = new URLSearchParams();
+  p.set('names', names.map(displayName).join(','));
+  p.set('visible', state.visible.filter(n => names.includes(n)).map(displayName).join(','));
+  p.set('sex', el('sexSelect').value);
+  p.set('from', el('fromInput').value);
+  p.set('to', el('toInput').value);
+  p.set('measure', el('measureSelect').value);
+  p.set('view', el('viewSelect').value);
+  if (el('originASelect').value) p.set('originA', el('originASelect').value);
+  if (el('originBSelect').value) p.set('originB', el('originBSelect').value);
+  history.replaceState(null, '', '#' + p.toString());
+  el('shareUrl').value = shareValue();
+  el('urlState').textContent = 'URL bookmarkable';
+}}
+
+function shareValue() {{
+  if (location.protocol === 'file:') {{
+    const filename = decodeURIComponent(location.pathname.split('/').pop() || 'onoma-standalone.html');
+    return filename + location.hash;
+  }}
+  return location.href;
+}}
+
+const state = {{ visible: [], visibleInitialized: false, knownNames: [], moduleOpen: {{}} }};
+const VIEW_STORE_KEY = 'prenomExplorer.view.v1';
+const intentCache = new Map();
+
+function updateSuggestions() {{
+  const q = normalize(el('suggestInput').value);
+  const list = el('nameList');
+  list.innerHTML = '';
+  el('suggestHelp').textContent = '';
+  if (q.length < 2) return;
+  const scored = new Map();
+  for (const n of NAMES) {{
+    const canonical = canonicalName(n);
+    const aliases = variantsFor(canonical);
+    const searchable = [canonical, variantLabel(canonical), cultureText(canonical), ...aliases].map(normalize).join(' ');
+    if (!searchable.includes(q)) continue;
+    const stats = statsFor(canonical);
+    const starts = [canonical, ...aliases].some(alias => normalize(alias).startsWith(q)) ? 1 : 0;
+    const score = starts * 1_000_000_000 + Math.max(0, stats[2]) * 20 + stats[0];
+    const previous = scored.get(canonical);
+    if (!previous || score > previous.score) scored.set(canonical, {{ name: canonical, score, stats }});
+  }}
+  const matches = [...scored.values()].sort((a, b) => b.score - a.score).slice(0, 40);
+  for (const n of matches) {{
+    const opt = document.createElement('option');
+    const stats = n.stats;
+    opt.value = displayName(n.name);
+    opt.label = `${{variantLabel(n.name)}} · ${{cultureText(n.name)}} · total ${{stats[0].toLocaleString('fr-FR')}} · hausse ${{stats[2].toLocaleString('fr-FR')}}`;
+    list.appendChild(opt);
+  }}
+  if (matches.length) {{
+    const best = matches[0];
+    const reason = best.stats[2] > 0 ? `decolle +${{best.stats[2].toLocaleString('fr-FR')}} depuis 2016-2020` : `commun ${{best.stats[0].toLocaleString('fr-FR')}} naissances`;
+    el('suggestHelp').textContent = `${{variantLabel(best.name)}} · ${{cultureText(best.name)}} · ${{reason}}`;
+  }}
+}}
+
+function addSuggested() {{
+  const value = el('suggestInput').value.trim();
+  if (!value) return;
+  const current = parseNames(el('namesInput').value);
+  const canon = canonicalName(value);
+  if (canon && !current.includes(canon) && current.length < MAX_NAMES) current.push(canon);
+  el('namesInput').value = current.map(displayName).join(', ');
+  if (canon && !state.visible.includes(canon)) state.visible.push(canon);
+  el('suggestInput').value = '';
+  render();
+}}
+
+function removeName(name) {{
+  const current = parseNames(el('namesInput').value).filter(n => n !== name);
+  el('namesInput').value = current.map(displayName).join(', ');
+  state.visible = state.visible.filter(n => n !== name);
+  state.knownNames = state.knownNames.filter(n => n !== name);
+  render();
+}}
+
+function renderVisibility(names) {{
+  if (!state.visibleInitialized) {{
+    state.visible = [...names];
+    state.visibleInitialized = true;
+  }} else {{
+    for (const name of names) {{
+      if (!state.knownNames.includes(name) && !state.visible.includes(name)) state.visible.push(name);
+    }}
+  }}
+  state.visible = state.visible.filter(n => names.includes(n));
+  state.knownNames = [...names];
+  const box = el('visibility');
+  box.innerHTML = '';
+  names.forEach((name, i) => {{
+    const label = document.createElement('label');
+    label.className = 'chip';
+    label.style.borderLeftColor = COLORS[i % COLORS.length];
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = state.visible.includes(name);
+    cb.addEventListener('change', () => {{
+      if (cb.checked && !state.visible.includes(name)) state.visible.push(name);
+      if (!cb.checked) state.visible = state.visible.filter(n => n !== name);
+      render();
+    }});
+    label.appendChild(cb);
+    label.title = variantLabel(name);
+    label.appendChild(document.createTextNode(displayName(name)));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'removeName';
+    remove.title = 'Supprimer ' + name;
+    remove.setAttribute('aria-label', 'Supprimer ' + name);
+    remove.textContent = 'x';
+    remove.addEventListener('click', event => {{
+      event.preventDefault();
+      event.stopPropagation();
+      removeName(name);
+    }});
+    label.appendChild(remove);
+    box.appendChild(label);
+  }});
+}}
+
+function selectedRows(names) {{
+  const sex = el('sexSelect').value;
+  let from = Math.max(1900, Math.min(2025, parseInt(el('fromInput').value || '1900', 10)));
+  let to = Math.max(1900, Math.min(2025, parseInt(el('toInput').value || '2025', 10)));
+  if (from > to) [from, to] = [to, from];
+  const visible = names.filter(n => state.visible.includes(n));
+  const grouped = new Map();
+  for (const name of visible) {{
+    for (const alias of variantsFor(name)) {{
+      const rows = byName.get(alias) || [];
+      for (const r of rows) {{
+        const year = r[2] + 1900;
+        const sx = SEX[r[1]];
+        if (year < from || year > to) continue;
+        if (sex && sx !== sex) continue;
+        const key = `${{name}}|${{sx}}|${{year}}`;
+        const current = grouped.get(key) || {{ name, sex: sx, year, count: 0, rank: 0, frequency: 0, variants: [] }};
+        current.count += r[3];
+        current.frequency += r[5] / 100;
+        if (r[4]) current.rank = current.rank ? Math.min(current.rank, r[4]) : r[4];
+        if (alias !== name && !current.variants.includes(alias)) current.variants.push(alias);
+        grouped.set(key, current);
+      }}
+    }}
+  }}
+  return [...grouped.values()].map(row => ({{ ...row, totalRank: totalRankFor(row) }}));
+}}
+
+function decadeRows(rows) {{
+  const grouped = new Map();
+  for (const r of rows) {{
+    const decade = Math.floor(r.year / 10) * 10;
+    const key = `${{r.name}}|${{r.sex}}|${{decade}}`;
+    const current = grouped.get(key) || {{ ...r, year: decade, count: 0, frequency: 0, rank: 0, totalRank: 0 }};
+    current.count += r.count;
+    current.frequency += r.frequency;
+    current.rank = r.rank && current.rank ? Math.min(current.rank, r.rank) : (r.rank || current.rank);
+    current.totalRank = r.totalRank && current.totalRank ? Math.min(current.totalRank, r.totalRank) : (r.totalRank || current.totalRank);
+    grouped.set(key, current);
+  }}
+  return [...grouped.values()];
+}}
+
+function peakSummary(rows) {{
+  if (!rows.length) return [];
+  const byNameRows = new Map();
+  for (const r of rows) {{
+    if (!byNameRows.has(r.name)) byNameRows.set(r.name, []);
+    byNameRows.get(r.name).push(r);
+  }}
+  return [...byNameRows.entries()].map(([name, items]) => {{
+    const peakCount = [...items].sort((a, b) => b.count - a.count)[0];
+    const peakFrequency = [...items].sort((a, b) => b.frequency - a.frequency)[0];
+    const bestRank = [...items].filter(r => r.rank).sort((a, b) => a.rank - b.rank)[0];
+    return {{ name, peakCount, peakFrequency, bestRank }};
+  }});
+}}
+
+function draw(rows, names) {{
+  hoverPoints = [];
+  lastRows = rows;
+  lastNames = names;
+  const canvas = el('chart');
+  const ratio = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(600, rect.width) * ratio;
+  canvas.height = Math.max(360, rect.height) * ratio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  const w = canvas.width / ratio, h = canvas.height / ratio;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,w,h);
+  const pad = {{l:74,r:22,t:34,b:44}};
+  const view = el('viewSelect').value;
+  const measure = el('measureSelect').value;
+  if (view === 'decade') {{
+    drawDecades(decadeRows(rows), names);
+    return;
+  }}
+  const values = rows.map(r => r[measure]).filter(v => v > 0);
+  const years = rows.map(r => r.year);
+  if (!values.length || !years.length) {{
+    ctx.fillStyle = '#666';
+    ctx.font = '16px system-ui';
+    ctx.fillText('Aucune donnee visible pour cette selection.', pad.l, 80);
+    return;
+  }}
+  const minYear = Math.min(...years), maxYear = Math.max(...years);
+  const rankLike = measure === 'rank' || measure === 'totalRank';
+  const rawMinVal = Math.min(...values);
+  const rawMaxVal = Math.max(...values);
+  const useLogRank = rankLike && rawMaxVal / Math.max(1, rawMinVal) > 30;
+  const minVal = rankLike ? rawMinVal : 0;
+  const maxVal = rawMaxVal;
+  const scaleVal = val => useLogRank ? Math.log10(Math.max(1, val)) : val;
+  const scaledMin = rankLike ? scaleVal(minVal) : minVal;
+  const scaledMax = rankLike ? scaleVal(maxVal) : maxVal;
+  const x = year => pad.l + ((year - minYear) / Math.max(1, maxYear - minYear)) * (w - pad.l - pad.r);
+  const bandWidth = (w - pad.l - pad.r) / Math.max(1, maxYear - minYear + 1);
+  for (let year = minYear; year <= maxYear; year++) {{
+    const xx = x(year) - bandWidth / 2;
+    ctx.fillStyle = year % 2 === 0 ? '#fbf7ef' : '#ffffff';
+    ctx.fillRect(Math.max(pad.l, xx), pad.t, Math.min(bandWidth, w - pad.r - Math.max(pad.l, xx)), h - pad.t - pad.b);
+  }}
+  const y = val => {{
+    if (rankLike) return pad.t + ((scaleVal(val) - scaledMin) / Math.max(0.0001, scaledMax - scaledMin)) * (h - pad.t - pad.b);
+    return h - pad.b - ((val - minVal) / Math.max(1, maxVal - minVal)) * (h - pad.t - pad.b);
+  }};
+  ctx.strokeStyle = '#e6ded2';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#666';
+  ctx.font = '12px system-ui';
+  const measureTitle = measure === 'count' ? 'Naissances' : measure === 'frequency' ? 'Frequence / 10 000' : measure === 'rank' ? `Rang sexe - 1 est le plus frequent${{useLogRank ? ' - echelle log' : ''}}` : `Rang total annee - 1 est le plus frequent${{useLogRank ? ' - echelle log' : ''}}`;
+  ctx.fillStyle = '#333';
+  ctx.font = '700 12px system-ui';
+  ctx.fillText(measureTitle, pad.l, 18);
+  for (let i=0;i<=5;i++) {{
+    let tickValue;
+    if (rankLike) {{
+      const scaled = scaledMin + i * (scaledMax - scaledMin) / 5;
+      tickValue = useLogRank ? Math.round(Math.pow(10, scaled)) : Math.round(minVal + i * (maxVal - minVal) / 5);
+    }} else {{
+      tickValue = minVal + (5 - i) * (maxVal - minVal) / 5;
+    }}
+    const yy = rankLike ? y(tickValue) : pad.t + i * (h - pad.t - pad.b) / 5;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w-pad.r, yy); ctx.stroke();
+    ctx.fillStyle = '#5f574d';
+    ctx.font = '11px system-ui';
+    const label = rankLike ? `#${{tickValue.toLocaleString('fr-FR')}}` : tickValue.toLocaleString('fr-FR', {{ maximumFractionDigits: measure === 'frequency' ? 1 : 0 }});
+    ctx.fillText(label, 8, yy + 4);
+  }}
+  ctx.strokeStyle = '#333';
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h-pad.b); ctx.lineTo(w-pad.r, h-pad.b); ctx.stroke();
+  ctx.fillText(String(minYear), pad.l, h-16);
+  ctx.fillText(String(maxYear), w-pad.r-34, h-16);
+  const visible = names.filter(n => state.visible.includes(n));
+  visible.forEach((name, i) => {{
+    const series = rows.filter(r => r.name === name).sort((a,b) => a.year - b.year || a.sex.localeCompare(b.sex));
+    const bySex = new Map();
+    for (const r of series) {{
+      const key = r.sex;
+      if (!bySex.has(key)) bySex.set(key, []);
+      bySex.get(key).push(r);
+    }}
+    for (const [sx, points] of bySex) {{
+      ctx.strokeStyle = COLORS[names.indexOf(name) % COLORS.length];
+      ctx.lineWidth = sx === 'M' ? 2 : 3;
+      ctx.setLineDash(sx === 'M' ? [6,4] : []);
+      ctx.beginPath();
+      points.forEach((p, idx) => {{
+        const xx = x(p.year), yy = y(p[measure]);
+        if (idx === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        hoverPoints.push({{ x: xx, y: yy, color: COLORS[names.indexOf(name) % COLORS.length], row: p, measure }});
+      }});
+      ctx.stroke();
+      ctx.fillStyle = COLORS[names.indexOf(name) % COLORS.length];
+      for (const p of points) {{
+        const xx = x(p.year), yy = y(p[measure]);
+        ctx.beginPath(); ctx.arc(xx, yy, 2.4, 0, Math.PI * 2); ctx.fill();
+      }}
+      ctx.setLineDash([]);
+      const last = points[points.length - 1];
+      if (last) {{
+        const lx = x(last.year), ly = y(last[measure]);
+        ctx.font = '700 12px system-ui';
+        ctx.fillStyle = COLORS[names.indexOf(name) % COLORS.length];
+        ctx.fillText(displayName(name), Math.min(w - pad.r - 72, lx + 7), Math.max(pad.t + 12, Math.min(h - pad.b - 4, ly - 4)));
+      }}
+    }}
+  }});
+}}
+
+function drawDecades(rows, names) {{
+  hoverPoints = [];
+  lastRows = rows;
+  lastNames = names;
+  const canvas = el('chart');
+  const ratio = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(600, rect.width) * ratio;
+  canvas.height = Math.max(360, rect.height) * ratio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  const w = canvas.width / ratio, h = canvas.height / ratio;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,w,h);
+  const measure = el('measureSelect').value;
+  const pad = {{l:58,r:22,t:24,b:44}};
+  const values = rows.map(r => r[measure]).filter(v => v > 0);
+  if (!values.length) {{
+    ctx.fillStyle = '#666';
+    ctx.font = '16px system-ui';
+    ctx.fillText('Aucune donnee visible pour cette selection.', pad.l, 80);
+    return;
+  }}
+  const decades = [...new Set(rows.map(r => r.year))].sort((a, b) => a - b);
+  const visible = names.filter(n => state.visible.includes(n));
+  const maxVal = Math.max(...values);
+  const plotW = w - pad.l - pad.r;
+  const plotH = h - pad.t - pad.b;
+  ctx.strokeStyle = '#e6ded2';
+  ctx.fillStyle = '#666';
+  ctx.font = '12px system-ui';
+  for (let i=0;i<=5;i++) {{
+    const yy = pad.t + i * plotH / 5;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w-pad.r, yy); ctx.stroke();
+  }}
+  const groupW = plotW / Math.max(1, decades.length);
+  const barW = Math.max(3, groupW / Math.max(1, visible.length) * .72);
+  decades.forEach((decade, dIndex) => {{
+    const groupX = pad.l + dIndex * groupW;
+    ctx.fillStyle = decade % 20 === 0 ? '#fbf7ef' : '#ffffff';
+    ctx.fillRect(groupX, pad.t, groupW, plotH);
+    ctx.fillStyle = '#666';
+    ctx.fillText(String(decade), groupX + 4, h - 16);
+    visible.forEach((name, nIndex) => {{
+      const item = rows.find(r => r.name === name && r.year === decade);
+      if (!item || !item[measure]) return;
+      const value = item[measure];
+      const bh = value / Math.max(1, maxVal) * plotH;
+      const x = groupX + nIndex * barW + 4;
+      const y = h - pad.b - bh;
+      const color = COLORS[names.indexOf(name) % COLORS.length];
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, barW - 2, bh);
+      hoverPoints.push({{ x: x + barW/2, y, color, row: item, measure }});
+    }});
+  }});
+  ctx.strokeStyle = '#333';
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h-pad.b); ctx.lineTo(w-pad.r, h-pad.b); ctx.stroke();
+}}
+
+function formatMeasure(row, measure) {{
+  if (measure === 'count') return row.count.toLocaleString('fr-FR') + ' naissances';
+  if (measure === 'frequency') return row.frequency.toLocaleString('fr-FR', {{ maximumFractionDigits: 2 }}) + ' / 10 000';
+  if (measure === 'rank') return 'rang sexe ' + row.rank + ' · rang total annee ' + (row.totalRank || '');
+  if (measure === 'totalRank') return 'rang total annee ' + (row.totalRank || '');
+  return String(row[measure]);
+}}
+
+function showTooltip(event) {{
+  const canvas = el('chart');
+  const tip = el('tooltip');
+  const rect = canvas.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  let best = null;
+  let bestDist = Infinity;
+  for (const point of hoverPoints) {{
+    const dx = point.x - x, dy = point.y - y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < bestDist) {{ best = point; bestDist = dist; }}
+  }}
+  if (!best || bestDist > 18) {{
+    tip.style.display = 'none';
+    return;
+  }}
+  tip.style.display = 'block';
+  tip.style.left = Math.min(rect.width - 250, Math.max(8, best.x + 12)) + 'px';
+  tip.style.top = Math.max(8, best.y - 42) + 'px';
+  tip.style.borderColor = best.color;
+  const knownVariants = variantsFor(best.row.name).filter(alias => alias !== canonicalName(best.row.name));
+  const variantText = knownVariants.length ? `<br><span>variantes connues: ${{variantLinks(knownVariants)}}</span>` : '';
+  const includedText = best.row.variants && best.row.variants.length ? `<br><span>inclut dans ce point: ${{variantLinks(best.row.variants)}}</span>` : '';
+  const cultureLine = `<br><span>${{cultureText(best.row.name)}}</span>`;
+  const totalRankLine = best.row.totalRank ? `<br><span>rang total annee: ${{best.row.totalRank}}</span>` : '';
+  const sourceLine = `<br><span>source nom: ${{nameLink(best.row.name, 'Behind the Name')}}</span>`;
+  tip.innerHTML = `<strong style="color:${{best.color}}">${{displayName(best.row.name)}} · ${{best.row.sex}} · ${{best.row.year}}</strong>${{formatMeasure(best.row, best.measure)}}${{totalRankLine}}${{cultureLine}}${{variantText}}${{includedText}}${{sourceLine}}`;
+}}
+
+function renderTable(rows) {{
+  const body = el('tableBody');
+  body.innerHTML = '';
+  const sourceUrl = DATA.meta.source_page;
+  const latest = new Map();
+  for (const r of rows) {{
+    const key = r.name;
+    const current = latest.get(key) || {{ name: r.name, year: 0, F: 0, M: 0, U: 0, frequency: 0, totalRank: 0 }};
+    if (r.year >= current.year) {{
+      current.year = r.year;
+      current.frequency += r.frequency;
+      current.totalRank = r.totalRank || current.totalRank;
+      current[r.sex] = r.count;
+    }}
+    latest.set(key, current);
+  }}
+  for (const r of [...latest.values()].sort((a,b) => a.name.localeCompare(b.name))) {{
+    const tr = document.createElement('tr');
+    const color = COLORS[lastNames.indexOf(r.name) % COLORS.length];
+    const meta = cultureFor(r.name);
+    const nameText = displayName(r.name);
+    const nameLink = meta && meta.url ? `<a href="${{escapeHtml(meta.url)}}" target="_blank" rel="noopener">${{nameText}}</a>` : nameText;
+    const tags = nameTags(r.name).slice(0, 5).map(tag => `<span class="tag">${{escapeHtml(tag)}}</span>`).join('');
+    const nameCell = `<span class="nameCell"><span class="dot" style="background:${{color}}"></span>${{nameLink}}</span><div class="tagList">${{tags}}</div>`;
+    const culture = meta ? `<span>${{escapeHtml(meta.culture)}}</span><br><span class="cultureMeta">${{escapeHtml(meta.origin)}}</span>` : '<span class="cultureMeta">non renseignee</span>';
+    const sourceTitle = `Source INSEE ${{nameText}} ${{r.year}}`;
+    const linkMetric = value => `<a class="metricLink" href="${{sourceUrl}}" target="_blank" rel="noopener" title="${{escapeHtml(sourceTitle)}}">${{value}}</a>`;
+    tr.style.borderLeft = `5px solid ${{color}}`;
+    tr.innerHTML = `<td>${{nameCell}}</td><td>${{culture}}</td><td>${{linkMetric(r.year)}}</td><td><span class="birthCount sexF">${{r.F ? linkMetric(r.F.toLocaleString('fr-FR')) : ''}}</span></td><td><span class="birthCount sexM">${{r.M ? linkMetric(r.M.toLocaleString('fr-FR')) : ''}}</span></td><td>${{linkMetric(r.frequency.toFixed(2))}}</td><td>${{r.totalRank ? linkMetric(r.totalRank) : ''}}</td>`;
+    body.appendChild(tr);
+  }}
+}}
+
+function renderCultureTop(rows) {{
+  const box = el('cultureTop');
+  if (el('viewSelect').value !== 'culture') {{
+    box.innerHTML = '';
+    box.classList.add('hidden');
+    return;
+  }}
+  box.classList.remove('hidden');
+  box.innerHTML = '';
+  const byCulture = new Map();
+  for (const r of rows) {{
+    const meta = cultureFor(r.name);
+    if (!meta) continue;
+    const culture = meta.culture;
+    if (!byCulture.has(culture)) byCulture.set(culture, new Map());
+    const names = byCulture.get(culture);
+    const current = names.get(r.name) || {{ name: r.name, count: 0, origin: meta.origin, url: meta.url }};
+    current.count += r.count;
+    names.set(r.name, current);
+  }}
+  for (const [culture, values] of [...byCulture.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {{
+    const top = [...values.values()].sort((a, b) => b.count - a.count || displayName(a.name).localeCompare(displayName(b.name))).slice(0, 3);
+    if (!top.length) continue;
+    const card = document.createElement('div');
+    card.className = 'cultureCard';
+    card.innerHTML = `<strong>${{escapeHtml(culture)}}</strong><ol>${{top.map(item => `<li>${{item.url ? `<a href="${{escapeHtml(item.url)}}" target="_blank" rel="noopener">${{displayName(item.name)}}</a>` : displayName(item.name)}} <span class="cultureMeta">${{item.count.toLocaleString('fr-FR')}} · origine ${{escapeHtml(item.origin)}}</span></li>`).join('')}}</ol>`;
+    box.appendChild(card);
+  }}
+}}
+
+function renderChartLegend(names) {{
+  const box = el('chartLegend');
+  const visible = names.filter(n => state.visible.includes(n));
+  if (!visible.length) {{
+    box.innerHTML = '<span class="cultureMeta">Aucun prenom visible.</span>';
+    return;
+  }}
+  const items = visible.map(name => {{
+    const color = COLORS[names.indexOf(name) % COLORS.length];
+    return `<span class="legendItem" style="color:${{color}}"><span class="legendLine"></span>${{displayName(name)}} F/U</span><span class="legendItem" style="color:${{color}}"><span class="legendLine male"></span>${{displayName(name)}} M</span>`;
+  }}).join('');
+  box.innerHTML = `${{items}}<span class="cultureMeta">ligne pleine: F/U · pointille: M</span>`;
+}}
+
+function renderCultureCompare() {{
+  const box = el('cultureCompare');
+  if (el('viewSelect').value !== 'culture') {{
+    box.innerHTML = '';
+    box.classList.add('hidden');
+    return;
+  }}
+  box.classList.remove('hidden');
+  const sex = el('sexSelect').value;
+  let from = Math.max(1900, Math.min(2025, parseInt(el('fromInput').value || '1900', 10)));
+  let to = Math.max(1900, Math.min(2025, parseInt(el('toInput').value || '2025', 10)));
+  if (from > to) [from, to] = [to, from];
+  const selectedOrigins = [el('originASelect').value, el('originBSelect').value].filter(Boolean);
+  const byOrigin = new Map();
+  for (const raw of DATA.rows) {{
+    const year = raw[2] + 1900;
+    const sx = SEX[raw[1]];
+    if (year < from || year > to) continue;
+    if (sex && sx !== sex) continue;
+    const canonical = canonicalName(NAMES[raw[0]]);
+    const meta = cultureFor(canonical);
+    if (!meta) continue;
+    const origin = originFor(canonical);
+    if (selectedOrigins.length && !selectedOrigins.includes(origin)) continue;
+    if (!byOrigin.has(origin)) byOrigin.set(origin, new Map());
+    const names = byOrigin.get(origin);
+    const current = names.get(canonical) || {{ name: canonical, count: 0, startCount: 0, endCount: 0, frequency: 0, bestRank: 0, totalRank: 0, culture: meta ? meta.culture : 'ND', origin, url: meta ? meta.url : '' }};
+    current.count += raw[3];
+    if (year === from) current.startCount += raw[3];
+    if (year === to) current.endCount += raw[3];
+    current.frequency += raw[5] / 100;
+    current.bestRank = raw[4] && current.bestRank ? Math.min(current.bestRank, raw[4]) : (raw[4] || current.bestRank);
+    const candidateTotalRank = annualTotalRank.get(`${{year}}|${{sex || 'ALL'}}|${{canonical}}`) || 0;
+    current.totalRank = candidateTotalRank && current.totalRank ? Math.min(current.totalRank, candidateTotalRank) : (candidateTotalRank || current.totalRank);
+    names.set(canonical, current);
+  }}
+  const groups = [...byOrigin.entries()]
+    .map(([origin, map]) => [origin, [...map.values()].sort((a, b) => b.count - a.count || displayName(a.name).localeCompare(displayName(b.name))).slice(0, 25)])
+    .filter(([, items]) => items.length);
+  if (!groups.length) {{
+    box.innerHTML = '<div class="panelTitle"><h2>Top par origine</h2><span>Aucun prénom documenté pour cette sélection.</span></div>';
+    return;
+  }}
+  const maxCount = Math.max(...groups.flatMap(([, items]) => items.map(item => item.count)), 1);
+  box.innerHTML = `<div class="panelTitle"><h2>Top 25 des prenoms par origine</h2><span>${{from}}-${{to}} · ${{sex || 'tous sexes'}} · comparaison ${{groups.map(([origin]) => origin).join(' / ')}}</span></div>` + groups.map(([origin, items]) => `
+    <div class="cultureCard">
+      <strong><a href="${{cultureRuleUrl(origin)}}" target="_blank" rel="noopener">${{escapeHtml(origin)}}</a></strong>
+      <table>
+        <thead><tr><th>#</th><th>Prenom</th><th>Culture</th><th>Naissances</th><th>Progression</th><th>Freq</th><th>Meilleur rang</th></tr></thead>
+        <tbody>
+          ${{items.map((item, index) => {{
+            const width = Math.max(2, item.count / maxCount * 100);
+            const name = item.url ? `<a href="${{escapeHtml(item.url)}}" target="_blank" rel="noopener">${{displayName(item.name)}}</a>` : displayName(item.name);
+            const pct = item.startCount ? ((item.endCount - item.startCount) / item.startCount * 100) : null;
+            const pctText = pct === null ? 'ND' : `${{pct >= 0 ? '+' : ''}}${{pct.toFixed(1)}}%`;
+            return `<tr><td>${{index + 1}}</td><td>${{name}}</td><td><a href="${{cultureRuleUrl(item.culture)}}" target="_blank" rel="noopener">${{escapeHtml(item.culture)}}</a></td><td><div class="barCell"><div class="barTrack"><div class="barFill" style="width:${{width}}%"></div></div><span>${{item.count.toLocaleString('fr-FR')}}</span></div></td><td>${{pctText}}</td><td>${{item.frequency.toFixed(2)}}</td><td>${{item.bestRank || item.totalRank || ''}}</td></tr>`;
+          }}).join('')}}
+        </tbody>
+      </table>
+    </div>
+  `).join('');
+}}
+
+function currentConfig(names) {{
+  return {{
+    page: 'html_autonome',
+    names: names.map(displayName),
+    visible_names: state.visible.filter(n => names.includes(n)).map(displayName),
+    sex: el('sexSelect').value || null,
+    year_start: Number(el('fromInput').value),
+    year_end: Number(el('toInput').value),
+    measure: el('measureSelect').value,
+    view: el('viewSelect').value,
+    origin_a: el('originASelect').value || null,
+    origin_b: el('originBSelect').value || null,
+    source: DATA.meta.source_page
+  }};
+}}
+
+function moduleKey(detail, index=0) {{
+  return detail.getAttribute('data-module') || (detail.querySelector('summary') ? detail.querySelector('summary').textContent.trim() : 'module-' + index);
+}}
+
+function readModuleState() {{
+  const result = {{ ...state.moduleOpen }};
+  document.querySelectorAll('#modules details.module').forEach((detail, index) => {{
+    result[moduleKey(detail, index)] = detail.open;
+  }});
+  return result;
+}}
+
+function applyModuleState() {{
+  document.querySelectorAll('#modules details.module').forEach((detail, index) => {{
+    const key = moduleKey(detail, index);
+    if (Object.prototype.hasOwnProperty.call(state.moduleOpen, key)) detail.open = !!state.moduleOpen[key];
+  }});
+}}
+
+function wireModuleState() {{
+  applyModuleState();
+  document.querySelectorAll('#modules details.module').forEach((detail, index) => {{
+    const key = moduleKey(detail, index);
+    detail.addEventListener('toggle', () => {{
+      state.moduleOpen[key] = detail.open;
+      persistView('auto');
+    }});
+  }});
+}}
+
+function setAllModules(open) {{
+  document.querySelectorAll('#modules details.module').forEach((detail, index) => {{
+    detail.open = open;
+    state.moduleOpen[moduleKey(detail, index)] = open;
+  }});
+  persistView(open ? 'modules ouverts' : 'modules fermes');
+}}
+
+function writeInternalCookie(name, value) {{
+  try {{
+    document.cookie = `${{name}}=${{encodeURIComponent(value)}}; max-age=31536000; path=/; SameSite=Lax`;
+  }} catch (error) {{
+    // localStorage reste le support fiable en file://.
+  }}
+}}
+
+function readInternalCookie(name) {{
+  try {{
+    const item = document.cookie.split('; ').find(row => row.startsWith(name + '='));
+    return item ? decodeURIComponent(item.slice(name.length + 1)) : '';
+  }} catch (error) {{
+    return '';
+  }}
+}}
+
+function storedViewPayload(names=parseNames(el('namesInput').value)) {{
+  return {{
+    ...currentConfig(names),
+    module_open: readModuleState(),
+    saved_at: new Date().toISOString()
+  }};
+}}
+
+function persistView(label='sauvee') {{
+  const payload = storedViewPayload();
+  const text = JSON.stringify(payload);
+  try {{ localStorage.setItem(VIEW_STORE_KEY, text); }} catch (error) {{}}
+  writeInternalCookie(VIEW_STORE_KEY, text);
+  const status = document.getElementById('viewStoreStatus');
+  if (status) status.textContent = `Vue ${{label}}`;
+}}
+
+function readStoredView() {{
+  let text = '';
+  try {{ text = localStorage.getItem(VIEW_STORE_KEY) || ''; }} catch (error) {{}}
+  if (!text) text = readInternalCookie(VIEW_STORE_KEY);
+  if (!text) return null;
+  try {{ return JSON.parse(text); }} catch (error) {{ return null; }}
+}}
+
+function restoreStoredView() {{
+  const payload = readStoredView();
+  const status = document.getElementById('viewStoreStatus');
+  if (!payload) {{
+    if (status) status.textContent = 'Aucune vue sauvee';
+    return;
+  }}
+  state.moduleOpen = payload.module_open || {{}};
+  applyConfigPayload(JSON.stringify(payload));
+  if (status) status.textContent = 'Vue chargee';
+}}
+
+function downloadText(filename, text, type='application/json') {{
+  const blob = new Blob([text], {{ type }});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}}
+
+function applyConfigPayload(raw) {{
+  const cfg = JSON.parse(raw);
+  if (Array.isArray(cfg.names)) el('namesInput').value = cfg.names.join(', ');
+  if (Array.isArray(cfg.visible_names)) state.visible = cfg.visible_names.map(canonicalName);
+  if (cfg.sex !== undefined && cfg.sex !== null) el('sexSelect').value = cfg.sex;
+  if (cfg.year_start) el('fromInput').value = cfg.year_start;
+  if (cfg.year_end) el('toInput').value = cfg.year_end;
+  if (cfg.measure) el('measureSelect').value = cfg.measure;
+  if (cfg.view) el('viewSelect').value = cfg.view;
+  if (cfg.origin_a) el('originASelect').value = cfg.origin_a;
+  if (cfg.origin_b) el('originBSelect').value = cfg.origin_b;
+  state.visibleInitialized = true;
+  render();
+}}
+
+function matchCondition(name, condition) {{
+  const field = condition.field || 'first_name';
+  const op = condition.operator || 'contains';
+  const value = normalize(condition.value || '');
+  const meta = cultureFor(name) || {{}};
+  const stats = statsFor(name);
+  const textByField = {{
+    first_name: displayName(name),
+    culture: meta.culture || '',
+    origin: meta.origin || '',
+    meaning: meta.meaning || '',
+  }};
+  if (field === 'total_count') {{
+    const numeric = Number(condition.value || 0);
+    if (op === 'gt') return stats[0] > numeric;
+    if (op === 'gte') return stats[0] >= numeric;
+    if (op === 'lt') return stats[0] < numeric;
+    if (op === 'lte') return stats[0] <= numeric;
+  }}
+  const text = normalize(textByField[field] || '');
+  if (op === 'equals') return text === value;
+  if (op === 'starts_with') return text.startsWith(value);
+  return text.includes(value);
+}}
+
+function runBooleanNameQuery(raw) {{
+  const tree = JSON.parse(raw);
+  const operator = String(tree.operator || 'AND').toUpperCase() === 'OR' ? 'OR' : 'AND';
+  const conditions = Array.isArray(tree.conditions) ? tree.conditions : [];
+  if (!conditions.length) return [];
+  const matches = [];
+  for (const name of NAMES) {{
+    const canonical = canonicalName(name);
+    if (matches.includes(canonical)) continue;
+    const results = conditions.map(condition => matchCondition(canonical, condition));
+    const ok = operator === 'OR' ? results.some(Boolean) : results.every(Boolean);
+    if (ok) matches.push(canonical);
+    if (matches.length >= MAX_NAMES) break;
+  }}
+  return matches;
+}}
+
+function intentTokens(raw) {{
+  const text = normalize(raw);
+  return text.split(/[^A-Z0-9]+/).filter(token => token.length > 1);
+}}
+
+function intentFlags(raw) {{
+  const text = normalize(raw);
+  return {{
+    popular: /\\b(POPULAIRE|COMMUN|CONNU|TOP|CLASSIQUE)\\b/.test(text),
+    rare: /\\b(RARE|ORIGINAL|DISCRET|PEU DONNE)\\b/.test(text),
+    rising: /\\b(PROGRESSION|DECOLLE|TENDANCE|MODERNE|MONTE|RECENT)\\b/.test(text),
+    short: /\\b(COURT|SIMPLE|BREF)\\b/.test(text),
+    long: /\\b(LONG|COMPOSE)\\b/.test(text),
+    soft: /\\b(DOUX|DOUCE|TENDRE|POETIQUE)\\b/.test(text),
+    strong: /\\b(FORT|FORCE|PUISSANT|POUVOIR|ROI|PRINCE|AIGLE)\\b/.test(text),
+  }};
+}}
+
+function languageIntentMatches(tokens, fields) {{
+  const aliases = {{
+    ARABE: ['ARABE', 'MUSULMAN', 'ISLAM'],
+    HEBRAIQUE: ['HEBRAIQUE', 'JUIF', 'BIBLIQUE', 'ARAMEEN'],
+    LATIN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
+    GERMANIQUE: ['GERMANIQUE', 'ALLEMAND', 'FRANC', 'NORDIQUE'],
+    ESPAGNOL: ['ESPAGNOL', 'HISPANIQUE'],
+    ITALIEN: ['ITALIEN', 'ITALIE'],
+    BIBLIQUE: ['BIBLIQUE', 'HEBRAIQUE', 'CHRISTIANISME', 'JUDAISME', 'ISLAM'],
+  }};
+  const hits = [];
+  for (const token of tokens) {{
+    const options = aliases[token] || [token];
+    if (options.some(option => fields.includes(option))) hits.push(token.toLowerCase());
+  }}
+  return hits;
+}}
+
+function scoreIntentName(name, raw) {{
+  const tokens = intentTokens(raw);
+  const flags = intentFlags(raw);
+  const meta = cultureFor(name) || {{}};
+  const aliases = variantsFor(name);
+  const stats = statsFor(name);
+  const fields = [
+    displayName(name),
+    variantLabel(name),
+    meta.culture || '',
+    meta.origin || '',
+    meta.meaning || '',
+    ...(aliases || []),
+  ].map(normalize).join(' ');
+  let score = 0;
+  const reasons = [];
+  const languageHits = languageIntentMatches(tokens, fields);
+  if (languageHits.length) {{
+    score += languageHits.length * 95;
+    reasons.push(...languageHits.map(hit => 'langue/origine ' + hit));
+  }}
+  for (const rule of VALUE_RULES) {{
+    if (rule.re.test(normalize(raw)) && rule.fields.test(fields)) {{
+      score += 110;
+      reasons.push('valeur ' + rule.label);
+    }}
+  }}
+  for (const token of tokens) {{
+    if (fields.includes(token)) {{
+      score += fields.startsWith(token) ? 180 : 80;
+      reasons.push(token.toLowerCase());
+    }}
+  }}
+  if (flags.popular) {{
+    score += Math.log10(Math.max(1, stats[0])) * 35;
+    reasons.push('populaire');
+  }}
+  if (flags.rare) {{
+    score += stats[0] > 0 ? Math.max(0, 120 - Math.log10(stats[0]) * 24) : 0;
+    reasons.push('rare');
+  }}
+  if (flags.rising) {{
+    score += Math.max(0, stats[2]) / 20;
+    if (stats[2] > 0) reasons.push('progression +' + stats[2].toLocaleString('fr-FR'));
+  }}
+  const len = displayName(name).replace(/\\s+/g, '').length;
+  if (flags.short && len <= 5) {{ score += 90; reasons.push('court'); }}
+  if (flags.long && len >= 8) {{ score += 70; reasons.push('long'); }}
+  if (flags.soft && /LUNE|LUNA|MARIE|SARA|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE/.test(fields)) {{ score += 65; reasons.push('registre doux'); }}
+  if (flags.strong && /FORCE|POUVOIR|AIGLE|DIEU|ROI|PRINCE|GABRIEL|ARNAUD|MOHAM/.test(fields)) {{ score += 85; reasons.push('registre fort'); }}
+  if (!tokens.length) score = 0;
+  if (score > 0 && stats[0] > 0) score += Math.min(50, Math.log10(stats[0]) * 8);
+  return {{ name, score, reasons: [...new Set(reasons)].slice(0, 5), stats }};
+}}
+
+function runIntentQuery(raw, limit=25) {{
+  const cacheKey = normalize(raw) + '|' + limit;
+  if (intentCache.has(cacheKey)) return intentCache.get(cacheKey);
+  const seen = new Set();
+  const results = [];
+  for (const rawName of NAMES) {{
+    const name = canonicalName(rawName);
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const item = scoreIntentName(name, raw);
+    if (item.score > 0) results.push(item);
+  }}
+  const matches = results
+    .sort((a, b) => b.score - a.score || b.stats[0] - a.stats[0] || displayName(a.name).localeCompare(displayName(b.name)))
+    .slice(0, limit);
+  intentCache.set(cacheKey, matches);
+  return matches;
+}}
+
+function addIntentName(name) {{
+  const current = parseNames(el('namesInput').value);
+  if (!current.includes(name) && current.length < MAX_NAMES) current.push(name);
+  el('namesInput').value = current.map(displayName).join(', ');
+  if (!state.visible.includes(name)) state.visible.push(name);
+  state.visibleInitialized = true;
+  render();
+}}
+
+function applyIntentNames(names) {{
+  const selected = names.slice(0, MAX_NAMES);
+  el('namesInput').value = selected.map(displayName).join(', ');
+  state.visible = [...selected];
+  state.visibleInitialized = true;
+  render();
+}}
+
+function renderIntentResults() {{
+  const input = document.getElementById('intentText');
+  const box = document.getElementById('intentResults');
+  if (!input || !box) return;
+  const matches = runIntentQuery(input.value, 25);
+  if (!matches.length) {{
+    box.innerHTML = '<p class="cultureMeta">Aucun resultat. Exemple: arabe foi populaire, hebraique force, latin douceur, espagnol pierre.</p>';
+    return;
+  }}
+  const topNames = matches.slice(0, MAX_NAMES).map(item => item.name);
+  box.innerHTML = `<div class="miniActions"><button type="button" id="applyIntentTop">Appliquer les 12 premiers</button></div><div class="resultList">${{matches.map(item => {{
+    const meta = cultureFor(item.name) || {{}};
+    const why = item.reasons.length ? item.reasons.join(' · ') : cultureText(item.name);
+    return `<div class="resultItem"><div><div class="resultName">${{nameLink(item.name)}}</div><div class="resultWhy">${{escapeHtml(why)}} · total ${{item.stats[0].toLocaleString('fr-FR')}} · ${{escapeHtml(meta.origin || 'origine non renseignee')}}</div></div><button type="button" data-add-intent="${{escapeHtml(item.name)}}">Ajouter</button><button type="button" class="secondary" data-apply-intent="${{escapeHtml(item.name)}}">Solo</button></div>`;
+  }}).join('')}}</div>`;
+  document.getElementById('applyIntentTop').addEventListener('click', () => applyIntentNames(topNames));
+  box.querySelectorAll('[data-add-intent]').forEach(btn => btn.addEventListener('click', () => addIntentName(btn.getAttribute('data-add-intent'))));
+  box.querySelectorAll('[data-apply-intent]').forEach(btn => btn.addEventListener('click', () => applyIntentNames([btn.getAttribute('data-apply-intent')])));
+}}
+
+function parseUniversalFile(file, callback) {{
+  const reader = new FileReader();
+  reader.onload = () => {{
+    const text = String(reader.result || '');
+    let rows = [];
+    if (file.name.toLowerCase().endsWith('.json')) {{
+      const parsed = JSON.parse(text);
+      rows = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.rows) ? parsed.rows : []);
+    }} else {{
+      const sep = text.includes('\\t') ? '\\t' : ',';
+      const lines = text.split(/\\r?\\n/).filter(Boolean);
+      const headers = (lines.shift() || '').split(sep).map(h => h.trim());
+      rows = lines.slice(0, 200).map(line => {{
+        const values = line.split(sep);
+        return Object.fromEntries(headers.map((h, i) => [h, values[i] || '']));
+      }});
+    }}
+    callback(rows);
+  }};
+  reader.readAsText(file);
+}}
+
+function renderModules(rows, names) {{
+  const box = el('modules');
+  const view = el('viewSelect').value;
+  box.classList.remove('moduleGrid');
+  box.classList.add('moduleGrid');
+  const summaries = peakSummary(rows);
+  const selectedMeta = names.map(name => ({{ name, meta: cultureFor(name), stats: statsFor(name) }}));
+  const sourceRows = SOURCE_CATALOG.slice(0, 12).map(src => {{
+    const label = src.dataset_name || src.name || src.source_name || src.country_name || 'source';
+    const country = src.country_name || src.country_code || '';
+    const url = src.source_url || src.download_url || src.url || '';
+    return `<p>${{url ? `<a href="${{escapeHtml(url)}}" target="_blank" rel="noopener">${{escapeHtml(label)}}</a>` : escapeHtml(label)}} <span class="cultureMeta">${{escapeHtml(country)}}</span></p>`;
+  }}).join('');
+  const cultureRows = selectedMeta.map(item => {{
+    if (!item.meta) return `<p><strong>${{displayName(item.name)}}</strong><br><span class="cultureMeta">origine non renseignee</span></p>`;
+    const source = item.meta.source ? ` · source ${{escapeHtml(item.meta.source)}}` : '';
+    const variants = variantsFor(item.name).filter(alias => alias !== canonicalName(item.name));
+    const variantLine = variants.length ? `<br><span class="cultureMeta">variantes: ${{variantLinks(variants)}}</span>` : '';
+    return `<p><strong>${{nameLink(item.name)}}</strong><br>${{escapeHtml(item.meta.culture)}}<br><span class="cultureMeta">origine ${{escapeHtml(item.meta.origin)}} · ${{escapeHtml(item.meta.meaning || '')}}${{source}}</span>${{variantLine}}</p>`;
+  }}).join('');
+  const peakRows = summaries.map(item => `<p><strong>${{displayName(item.name)}}</strong><br>pic ${{item.peakCount.count.toLocaleString('fr-FR')}} en ${{item.peakCount.year}} · freq max ${{item.peakFrequency.frequency.toFixed(2)}} · meilleur rang ${{item.bestRank ? item.bestRank.rank : 'ND'}}</p>`).join('');
+  const topRows = (QUALITY.top_2025 || []).slice(0, 10).map(([name, count], index) => `<p>${{index + 1}}. ${{displayName(name)}} <span class="cultureMeta">${{count.toLocaleString('fr-FR')}} naissances 2025</span></p>`).join('');
+  const qualityHtml = `<p>Periode: ${{QUALITY.min_year}}-${{QUALITY.max_year}} · ${{QUALITY.year_count}} annees</p><p>Sexes: ${{(QUALITY.sex_values || []).join(', ')}}</p><p class="cultureMeta">${{escapeHtml(QUALITY.limits || '')}}</p>`;
+  const config = escapeHtml(JSON.stringify(currentConfig(names), null, 2));
+  const queryDefault = escapeHtml(JSON.stringify({{schema_version:'1.0', operator:'OR', conditions:[{{field:'first_name', operator:'contains', value:'lou'}}, {{field:'culture', operator:'contains', value:'biblique'}}]}}, null, 2));
+  const intentDefault = 'hebraique force';
+  const presetButtons = INTENT_PRESETS.map(value => `<button type="button" class="secondary" data-intent-preset="${{escapeHtml(value)}}">${{escapeHtml(value)}}</button>`).join('');
+  const intentPanel = `
+      <details class="module" data-module="intent" open><summary>Recherche par intention</summary>
+        <div class="intentSearch">
+          <div><label for="intentText">Valeur + langue / origine</label><input id="intentText" value="${{escapeHtml(intentDefault)}}" placeholder="ex: hebraique force, arabe foi, latin douceur, espagnol pierre"></div>
+          <button type="button" id="intentBtn">Chercher</button>
+        </div>
+        <div class="presetRow">${{presetButtons}}</div>
+        <div id="intentResults" class="cultureMeta"></div>
+      </details>
+    `;
+  const panels = {{
+    year: `
+      ${{intentPanel}}
+      <details class="module" data-module="peaks" open><summary>Pics et lecture</summary>${{peakRows || '<p>Aucune donnee visible.</p>'}}</details>
+      <details class="module" data-module="config"><summary>Config JSON</summary><textarea id="configText">${{config}}</textarea><div class="miniActions"><button type="button" id="downloadConfigBtn">Telecharger JSON</button><button type="button" class="secondary" id="applyConfigBtn">Appliquer JSON</button></div></details>
+      <details class="module" data-module="import"><summary>Importer un autre pays</summary><p class="cultureMeta">Parseur navigateur pour CSV/TSV/JSON. Il prepare le mapping; l'integration statistique complete demandera une normalisation pays/source.</p><input id="importFile" type="file" accept=".csv,.tsv,.json,.txt"><div class="miniActions"><select id="parserPreset"><option>CSV prenom,annee,sexe,count</option><option>TSV</option><option>JSON rows</option></select></div><div id="importPreview" class="cultureMeta"></div></details>
+    `,
+    decade: `
+      <details class="module" data-module="decade_reading" open><summary>Lecture par decennie</summary><p>Les barres additionnent les valeurs par tranche de dix ans sur les prenoms visibles.</p></details>
+      <details class="module" data-module="peaks"><summary>Pics et lecture</summary>${{peakRows || '<p>Aucune donnee visible.</p>'}}</details>
+    `,
+    culture: `
+      ${{intentPanel}}
+      <details class="module" data-module="culture_selection" open><summary>Culture / origine selection</summary>${{cultureRows || '<p>Aucun prenom.</p>'}}</details>
+      <details class="module" data-module="tags"><summary>Systeme de tags</summary><p>Tags proposes: origine, culture, tradition, variante, commun, progression, mixte F/M, source verifiee, a verifier.</p></details>
+      <details class="module" data-module="boolean_query"><summary>Requete booleenne</summary><textarea id="booleanText">${{queryDefault}}</textarea><div class="miniActions"><button type="button" id="applyBooleanBtn">Appliquer aux prenoms</button></div><p id="booleanResult" class="cultureMeta"></p></details>
+    `,
+    sources: `
+      <details class="module" data-module="sources" open><summary>Sources</summary>${{sourceRows || `<p><a href="${{DATA.meta.source_page}}" target="_blank" rel="noopener">${{DATA.meta.source_name}}</a></p>`}}</details>
+      <details class="module" data-module="config"><summary>Config JSON</summary><textarea id="configText">${{config}}</textarea><div class="miniActions"><button type="button" id="downloadConfigBtn">Telecharger JSON</button><button type="button" class="secondary" id="applyConfigBtn">Appliquer JSON</button></div></details>
+    `,
+    quality: `
+      <details class="module" data-module="quality" open><summary>Qualite</summary>${{qualityHtml}}</details>
+      <details class="module" data-module="top_2025"><summary>Top 2025</summary>${{topRows}}</details>
+    `
+  }};
+  box.innerHTML = panels[view] || panels.year;
+  wireModuleState();
+  const downloadBtn = document.getElementById('downloadConfigBtn');
+  if (downloadBtn) downloadBtn.addEventListener('click', () => downloadText('config-prenoms.json', JSON.stringify(currentConfig(names), null, 2)));
+  const applyConfigBtn = document.getElementById('applyConfigBtn');
+  if (applyConfigBtn) applyConfigBtn.addEventListener('click', () => {{
+    try {{ applyConfigPayload(el('configText').value); }}
+    catch (error) {{ el('urlState').textContent = 'JSON invalide'; }}
+  }});
+  const applyBooleanBtn = document.getElementById('applyBooleanBtn');
+  if (applyBooleanBtn) applyBooleanBtn.addEventListener('click', () => {{
+    try {{
+      const matches = runBooleanNameQuery(el('booleanText').value);
+      el('booleanResult').textContent = matches.length ? matches.map(displayName).join(', ') : 'Aucun resultat';
+      if (matches.length) {{
+        el('namesInput').value = matches.map(displayName).join(', ');
+        state.visible = [...matches];
+        state.visibleInitialized = true;
+        render();
+      }}
+    }} catch (error) {{
+      el('booleanResult').textContent = 'Requete JSON invalide';
+    }}
+  }});
+  const intentBtn = document.getElementById('intentBtn');
+  const intentInput = document.getElementById('intentText');
+  if (intentBtn) intentBtn.addEventListener('click', renderIntentResults);
+  if (intentInput) intentInput.addEventListener('keydown', event => {{
+    if (event.key === 'Enter') {{ event.preventDefault(); renderIntentResults(); }}
+  }});
+  document.querySelectorAll('[data-intent-preset]').forEach(btn => btn.addEventListener('click', () => {{
+    el('intentText').value = btn.getAttribute('data-intent-preset');
+    renderIntentResults();
+  }}));
+  if (intentInput) renderIntentResults();
+  const importFile = document.getElementById('importFile');
+  if (importFile) importFile.addEventListener('change', () => {{
+    const file = importFile.files && importFile.files[0];
+    if (!file) return;
+    parseUniversalFile(file, rows => {{
+      const preview = document.getElementById('importPreview');
+      const columns = rows[0] ? Object.keys(rows[0]) : [];
+      preview.innerHTML = `<p>${{rows.length}} lignes lues en apercu · colonnes: ${{columns.map(escapeHtml).join(', ')}}</p><p>Mapping attendu: prenom, annee, sexe, count, pays, source.</p>`;
+    }});
+  }});
+}}
+
+function render() {{
+  populateOriginSelects();
+  syncOriginPair();
+  syncSexButtons();
+  syncPeriodFromInputs();
+  document.querySelector('.controls').classList.toggle('showCulture', el('viewSelect').value === 'culture');
+  const names = parseNames(el('namesInput').value);
+  el('namesInput').value = names.map(displayName).join(', ');
+  renderVisibility(names);
+  writeState(names);
+  const rows = selectedRows(names);
+  el('measureHelp').textContent = (el('measureSelect').value === 'rank' || el('measureSelect').value === 'totalRank')
+    ? 'Rang: 1 = prenom le plus donne. Axe inverse; echelle log auto si ecarts trop grands.'
+    : '';
+  el('stats').textContent = `${{DATA.meta.name_count.toLocaleString('fr-FR')}} prenoms, ${{DATA.meta.row_count.toLocaleString('fr-FR')}} lignes nationales embarquees`;
+  draw(rows, names);
+  renderChartLegend(names);
+  renderCultureTop(rows);
+  renderCultureCompare();
+  renderModules(rows, names);
+  renderTable(rows);
+}}
+
+el('suggestInput').addEventListener('input', updateSuggestions);
+el('addBtn').addEventListener('click', addSuggested);
+el('suggestInput').addEventListener('keydown', e => {{ if (e.key === 'Enter') {{ e.preventDefault(); addSuggested(); }} }});
+document.querySelectorAll('.sexBtn').forEach(btn => btn.addEventListener('click', () => {{
+  el('sexSelect').value = btn.getAttribute('data-sex');
+  render();
+}}));
+['namesInput','sexSelect','measureSelect','viewSelect','fromInput','toInput'].forEach(id => el(id).addEventListener('change', render));
+['fromRange','toRange'].forEach(id => el(id).addEventListener('input', () => {{ syncPeriodFromRanges(id); render(); }}));
+['originASelect','originBSelect'].forEach(id => el(id).addEventListener('change', () => {{ syncOriginPair(id); render(); }}));
+el('copyUrlBtn').addEventListener('click', async () => {{
+  const input = el('shareUrl');
+  input.value = shareValue();
+  input.focus();
+  input.select();
+  try {{
+    if (navigator.clipboard && window.isSecureContext) {{
+      await navigator.clipboard.writeText(shareValue());
+      el('urlState').textContent = 'URL copiee';
+      return;
+    }}
+    const ok = document.execCommand && document.execCommand('copy');
+    el('urlState').textContent = ok ? 'URL copiee' : 'URL selectionnee: Ctrl+C / Cmd+C';
+  }} catch (error) {{
+    el('urlState').textContent = 'URL selectionnee: Ctrl+C / Cmd+C';
+  }}
+}});
+el('pngBtn').addEventListener('click', () => {{
+  const canvas = el('chart');
+  const a = document.createElement('a');
+  a.download = 'prenom-explorer-graphique.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}});
+el('pdfBtn').addEventListener('click', () => window.print());
+el('saveViewBtn').addEventListener('click', () => persistView('sauvee'));
+el('loadViewBtn').addEventListener('click', restoreStoredView);
+el('openModulesBtn').addEventListener('click', () => setAllModules(true));
+el('closeModulesBtn').addEventListener('click', () => setAllModules(false));
+el('chart').addEventListener('mousemove', showTooltip);
+document.querySelector('.chartWrap').addEventListener('mouseleave', () => el('tooltip').style.display = 'none');
+window.addEventListener('resize', () => render());
+readState();
+render();
+</script>
+</body>
+</html>
+"""
+
+
+def main() -> None:
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = build_payload()
+    rendered = render_html(payload)
+    OUT_PATH.write_text(rendered, encoding="utf-8")
+    STANDALONE_PATH.write_text(rendered, encoding="utf-8")
+    print(OUT_PATH)
+    print(STANDALONE_PATH)
+    print(f"{OUT_PATH.stat().st_size / 1024 / 1024:.1f} MB")
+    print(f"{payload['meta']['row_count']} rows, {payload['meta']['name_count']} names")
+
+
+if __name__ == "__main__":
+    main()

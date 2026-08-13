@@ -1,0 +1,38 @@
+version: 1
+status: seed_unverified
+description: >
+  Liste de depart issue du brief utilisateur pour recherche documentaire.
+  Ces noms ne sont pas consideres comme verifies tant qu'une source externe
+  ou une entree catalogue ne les atteste.
+names:
+  - Massinissa
+  - Jugurtha
+  - Juba
+  - Syphax
+  - Takfarinas
+  - Dihya
+  - Tin Hinan
+  - Kahina
+  - Aksil
+  - Aksel
+  - Idir
+  - Yidir
+  - Ghilas
+  - Aghilas
+  - Tiziri
+  - Thiziri
+  - Tifawt
+  - Tafsut
+  - Tilelli
+  - Tanina
+  - Tayri
+  - Anzar
+  - Ayour
+  - Numidia
+  - Loundja
+  - Arezki
+  - Akli
+  - Amokrane
+  - Ameziane
+  - Massin
+  - Youba

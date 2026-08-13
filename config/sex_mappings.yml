@@ -1,0 +1,5 @@
+values:
+  F: ["F", "f", "2", "V", "v", "female", "girls", "filles", "vrouwelijk"]
+  M: ["M", "m", "1", "male", "boys", "garcons", "garçons", "mannelijk"]
+  U: ["U", "u", "unknown", "inconnu", "non ventile", "non ventilé"]
+

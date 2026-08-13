@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-08-12T16:22:40+00:00",
+  "sources": [
+    {
+      "name": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+      "api_url": "https://www.wikidata.org/w/api.php",
+      "license": "CC0"
+    },
+    {
+      "name": "Wiktionnaire FR",
+      "url": "https://fr.wiktionary.org/"
+    },
+    {
+      "name": "Behind the Name",
+      "url": "https://www.behindthename.com/"
+    },
+    {
+      "name": "Lexilogos prenoms",
+      "url": "https://www.lexilogos.com/prenoms.htm"
+    }
+  ]
+}

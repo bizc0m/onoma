@@ -1,0 +1,79 @@
+blocks:
+  - block_id: eu_current
+    name: Union europeenne actuelle
+    description: Regroupement analytique des Etats membres actuels de l'UE.
+    countries: [FR, BE, IT, ES, DK]
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: eu_historical
+    name: Union europeenne historique
+    description: Composition dependant de l'annee selectionnee, via countries.yml.
+    countries: [FR, BE, IT, ES, DK, GB-EAW]
+    definition_date: variable
+    type: historique
+    source: configuration locale
+  - block_id: eea
+    name: Espace economique europeen
+    description: Regroupement analytique.
+    countries: [FR, BE, IT, ES, DK]
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: western_europe
+    name: Europe occidentale
+    description: Bloc analytique non officiel.
+    countries: [FR, BE, CH]
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: northern_europe
+    name: Europe du Nord
+    description: Bloc analytique non officiel.
+    countries: [DK]
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: southern_europe
+    name: Europe du Sud
+    description: Bloc analytique non officiel.
+    countries: [IT, ES]
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: central_eastern_europe
+    name: Europe centrale et orientale
+    description: Bloc analytique non officiel.
+    countries: []
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: francophone
+    name: Pays francophones
+    description: Bloc linguistique analytique.
+    countries: [FR, BE, CH]
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: germanophone
+    name: Pays germanophones
+    description: Bloc linguistique analytique.
+    countries: [CH]
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: latin_europe
+    name: Europe latine
+    description: Bloc culturel analytique.
+    countries: [FR, IT, ES]
+    definition_date: "2026-08-11"
+    type: actuel
+    source: configuration locale
+  - block_id: custom
+    name: Bloc personnalise
+    description: A completer par l'utilisateur.
+    countries: []
+    definition_date: "2026-08-11"
+    type: personnalisé
+    source: utilisateur
+

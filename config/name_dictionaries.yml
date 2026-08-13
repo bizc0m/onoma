@@ -1,0 +1,128 @@
+names:
+  - first_name: Emma
+    language_origin: germanique
+    cultural_origin: Europe occidentale
+    religious_tradition: non specifique
+    meaning: universelle, entiere
+    etymology: Entree locale d'exemple, a verifier par l'utilisateur avec une source specialisee.
+    variants: [Ema]
+    related_names: []
+    dictionary_url: https://www.behindthename.com/name/emma
+    etymology_source: catalogue local exemple
+    confidence: origine probable
+    notes: Donnee ethymologique separee des statistiques.
+  - first_name: Gabriel
+    language_origin: hebraique
+    cultural_origin: traditions bibliques
+    religious_tradition: judaisme; christianisme; islam
+    meaning: force de Dieu
+    etymology: Entree locale resumee; verifier dans un dictionnaire specialise avant publication.
+    variants: [Gabriele, Gabriël]
+    related_names: [Gabrielle]
+    dictionary_url: https://www.behindthename.com/name/gabriel
+    etymology_source: catalogue local exemple
+    confidence: origine probable
+    notes: Dimension religieuse documentee comme tradition culturelle du prenom, pas comme statistique.
+  - first_name: Marie
+    language_origin: hebraique
+    cultural_origin: traditions bibliques et europe chretienne
+    religious_tradition: christianisme
+    meaning: interpretation multiple
+    etymology: Entree locale resumee; origine et sens debattus selon les sources.
+    variants: [Maria, Mary, Mariam]
+    related_names: [Mariam, Myriam]
+    dictionary_url: https://www.behindthename.com/name/mary
+    etymology_source: catalogue local exemple
+    confidence: origine multiple
+    notes: Ne pas deduire une religion personnelle depuis un prenom.
+  - first_name: Mohamed
+    language_origin: arabe
+    cultural_origin: monde arabe et cultures musulmanes
+    religious_tradition: islam
+    meaning: digne de louange
+    etymology: Entree locale resumee; variantes translitterees nombreuses.
+    variants: [Mohammed, Muhammad, Muhammed]
+    related_names: [Ahmed, Mahmoud]
+    dictionary_url: https://www.behindthename.com/name/muhammad
+    etymology_source: catalogue local exemple
+    confidence: origine probable
+    notes: Variantes orthographiques a ne pas fusionner dans les statistiques sans action utilisateur.
+  - first_name: Sarah
+    language_origin: hebraique
+    cultural_origin: traditions bibliques
+    religious_tradition: judaisme; christianisme; islam
+    meaning: princesse
+    etymology: Entree locale resumee; verifier dans un dictionnaire specialise.
+    variants: [Sara, Sára]
+    related_names: []
+    dictionary_url: https://www.behindthename.com/name/sarah
+    etymology_source: catalogue local exemple
+    confidence: origine probable
+    notes: Donnee culturelle separee des statistiques de naissance.
+  - first_name: Jade
+    language_origin: espagnol
+    cultural_origin: prenom mineral; usages anglais et francais
+    religious_tradition: non specifique
+    meaning: pierre precieuse jade
+    etymology: D'apres Behind the Name, vient du nom de la pierre precieuse, derive de l'espagnol piedra de ijada.
+    variants: [Jada, Jaida, Jayda, Jayde]
+    related_names: [Giada]
+    dictionary_url: https://www.behindthename.com/name/jade
+    root_url: https://www.behindthename.com/element/jade
+    variant_urls:
+      jada: https://www.behindthename.com/name/jada-1
+      jaida: https://www.behindthename.com/name/jaida
+      jayda: https://www.behindthename.com/name/jayda
+      jayde: https://www.behindthename.com/name/jayde
+      giada: https://www.behindthename.com/name/giada
+    etymology_source: Behind the Name
+    confidence: origine probable
+    notes: Variante culturelle non religieuse; les variantes ne sont fusionnees que si presentes dans les donnees INSEE.
+  - first_name: Luna
+    language_origin: latin
+    cultural_origin: monde latin et cultures romanes
+    religious_tradition: mythologie romaine
+    meaning: lune
+    etymology: D'apres Behind the Name, Luna signifie lune en latin et renvoie a la deesse romaine de la lune.
+    variants: [Lune]
+    related_names: [Lua]
+    dictionary_url: https://www.behindthename.com/name/luna
+    etymology_source: Behind the Name
+    confidence: origine probable
+    notes: Donnee culturelle separee des statistiques de naissance.
+  - first_name: Jesus
+    language_origin: hebraique; arameen; grec
+    cultural_origin: traditions bibliques et monde hispanophone
+    religious_tradition: christianisme
+    meaning: Dieu sauve
+    etymology: D'apres Behind the Name, forme issue du grec Iesous, lui-meme lie a l'arameen Yeshua.
+    variants: [Jesús]
+    related_names: [Joshua, Yeshua]
+    dictionary_url: https://www.behindthename.com/name/jesus
+    etymology_source: Behind the Name
+    confidence: origine probable
+    notes: Tradition religieuse documentee comme origine culturelle du prenom, pas comme information sur une personne.
+  - first_name: Arnaud
+    language_origin: germanique
+    cultural_origin: France; Europe occidentale
+    religious_tradition: non specifique
+    meaning: aigle et pouvoir
+    etymology: D'apres Behind the Name, forme francaise d'Arnold; racines germaniques arn et wald.
+    variants: [Arnault]
+    related_names: [Arnold]
+    dictionary_url: https://www.behindthename.com/name/arnaud
+    etymology_source: Behind the Name
+    confidence: origine probable
+    notes: Les variantes ne sont fusionnees que si presentes dans les donnees INSEE.
+  - first_name: Amedeo
+    language_origin: italien; latin tardif
+    cultural_origin: Italie; monde roman
+    religious_tradition: christianisme historique
+    meaning: aimer Dieu
+    etymology: D'apres Behind the Name, forme italienne d'Amadeus.
+    variants: [Amadeo, Amédée]
+    related_names: [Amadeus]
+    dictionary_url: https://www.behindthename.com/name/amedeo
+    etymology_source: Behind the Name
+    confidence: origine probable
+    notes: Les variantes ne sont fusionnees que si presentes dans les donnees INSEE.

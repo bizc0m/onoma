@@ -1,0 +1,201 @@
+sources:
+  - id: fr_insee_prenoms
+    country_code: FR
+    country_name: France
+    institution: INSEE
+    dataset_name: Fichier des prenoms
+    dataset_type: newborn_names
+    source_url: https://www.insee.fr/fr/statistiques/8595130
+    download_url: https://www.insee.fr/fr/statistiques/8595130
+    documentation_url: https://www.insee.fr/fr/statistiques/3532172
+    period_start: 1900
+    period_end: 2025
+    geographic_level: national/regional/departemental
+    formats: [CSV, Parquet]
+    language: fr
+    sex_available: true
+    counts_available: true
+    ranks_available: false
+    percentage_available: false
+    privacy_threshold:
+    rounding_rule: multiple_of_5
+    update_frequency: annuel
+    comparability_status: partial
+    last_verified: "2026-08-11"
+    integrated: false
+    notes: Documentee seulement. Mayotte absente avant 2012 selon documentation.
+  - id: be_statbel_prenoms
+    country_code: BE
+    country_name: Belgique
+    institution: Statbel
+    dataset_name: Prenoms filles et garcons
+    dataset_type: newborn_names
+    source_url: https://statbel.fgov.be/fr/themes/population/noms-et-prenoms/prenoms-filles-et-garcons
+    download_url: https://statbel.fgov.be/fr/themes/population/noms-et-prenoms/prenoms-filles-et-garcons
+    documentation_url: https://statbel.fgov.be/fr/themes/population/noms-et-prenoms/prenoms-filles-et-garcons
+    period_start:
+    period_end:
+    geographic_level: national
+    formats: [CSV, XLSX]
+    language: fr/nl
+    sex_available: true
+    counts_available: true
+    ranks_available: false
+    percentage_available: false
+    privacy_threshold: 5
+    rounding_rule:
+    update_frequency: annuel
+    comparability_status: partial
+    last_verified: "2026-08-11"
+    integrated: false
+    notes: Sous 5 occurrences, donnee masquee et jamais interpretee comme zero.
+  - id: ch_bfs_prenoms
+    country_code: CH
+    country_name: Suisse
+    institution: OFS
+    dataset_name: Prenoms des nouveau-nes
+    dataset_type: newborn_names
+    source_url: https://www.bfs.admin.ch/bfs/fr/home/statistiques/population/naissances-deces/prenoms.html
+    download_url: https://babynames-stat.ch/fr/index.html
+    documentation_url: https://www.bfs.admin.ch/bfs/fr/home/statistiques/population/naissances-deces/prenoms.html
+    period_start:
+    period_end:
+    geographic_level: national/cantonal
+    formats: [CSV, XLSX]
+    language: fr/de/it
+    sex_available: true
+    counts_available: true
+    ranks_available: true
+    percentage_available: false
+    privacy_threshold:
+    rounding_rule:
+    update_frequency: annuel
+    comparability_status: partial
+    last_verified: "2026-08-11"
+    integrated: false
+    notes: National et cantonal selon fichiers fournis par l'utilisateur.
+  - id: it_istat_conta_nomi
+    country_code: IT
+    country_name: Italie
+    institution: ISTAT
+    dataset_name: Conta nomi
+    dataset_type: newborn_names
+    source_url: https://www.istat.it/dati/calcolatori/contanomi/
+    download_url: https://www.istat.it/dati/calcolatori/contanomi/
+    documentation_url: https://www.istat.it/dati/calcolatori/contanomi/
+    period_start: 1999
+    period_end:
+    geographic_level: national
+    formats: [manual]
+    language: it
+    sex_available: true
+    counts_available: true
+    ranks_available: false
+    percentage_available: false
+    privacy_threshold:
+    rounding_rule:
+    update_frequency: annuel
+    comparability_status: partial
+    last_verified: "2026-08-11"
+    integrated: false
+    notes: Extraction manuelle depuis l'outil interactif; historique partiel.
+  - id: es_ine_prenoms
+    country_code: ES
+    country_name: Espagne
+    institution: INE
+    dataset_name: Prenoms
+    dataset_type: other
+    source_url: https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&cid=1254736177009&idp=1254735572981
+    download_url: https://www.ine.es/
+    documentation_url: https://www.ine.es/
+    period_start:
+    period_end:
+    geographic_level: national/province
+    formats: [CSV, XLSX]
+    language: es
+    sex_available: true
+    counts_available: true
+    ranks_available: true
+    percentage_available: false
+    privacy_threshold:
+    rounding_rule:
+    update_frequency: annuel
+    comparability_status: partial
+    last_verified: "2026-08-11"
+    integrated: false
+    notes: Distinguer nouveau-nes et population residente.
+  - id: de_no_official_comparable
+    country_code: DE
+    country_name: Allemagne
+    institution: Non applicable
+    dataset_name: Pas de base nationale officielle comparable documentee
+    dataset_type: other
+    source_url:
+    download_url:
+    documentation_url:
+    period_start:
+    period_end:
+    geographic_level:
+    formats: []
+    language: de
+    sex_available: false
+    counts_available: false
+    ranks_available: false
+    percentage_available: false
+    privacy_threshold:
+    rounding_rule:
+    update_frequency:
+    comparability_status: not_comparable
+    last_verified: "2026-08-11"
+    integrated: false
+    notes: Ne pas integrer de classement associatif ou commercial dans les donnees statistiques.
+  - id: eu_catalogue
+    country_code: EU
+    country_name: Europe
+    institution: data.europa.eu
+    dataset_name: Catalogue de decouverte
+    dataset_type: other
+    source_url: https://data.europa.eu/fr
+    download_url:
+    documentation_url: https://data.europa.eu/fr
+    period_start:
+    period_end:
+    geographic_level:
+    formats: []
+    language: multi
+    sex_available: false
+    counts_available: false
+    ranks_available: false
+    percentage_available: false
+    privacy_threshold:
+    rounding_rule:
+    update_frequency:
+    comparability_status: not_comparable
+    last_verified: "2026-08-11"
+    integrated: false
+    notes: Catalogue uniquement, pas une source harmonisee.
+  - id: behind_the_name
+    country_code: WORLD
+    country_name: International
+    institution: Behind the Name
+    dataset_name: Meaning, origin, history and related names
+    dataset_type: name_dictionary
+    source_url: https://www.behindthename.com/name/
+    download_url:
+    documentation_url: https://www.behindthename.com/name/jade
+    period_start:
+    period_end:
+    geographic_level:
+    formats: [HTML]
+    language: en
+    sex_available: true
+    counts_available: false
+    ranks_available: false
+    percentage_available: false
+    privacy_threshold:
+    rounding_rule:
+    update_frequency:
+    comparability_status: documentary_only
+    last_verified: "2026-08-13"
+    integrated: true
+    notes: Source documentaire pour sens, origine, usages, variantes et cultures. Ne fournit pas les statistiques de naissance affichees dans les courbes.

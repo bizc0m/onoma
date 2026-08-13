@@ -1,0 +1,1 @@
+"""Onoma core package."""
