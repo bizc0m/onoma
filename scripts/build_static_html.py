@@ -218,9 +218,10 @@ def render_html(payload: dict) -> str:
 body {{ margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }}
 header {{ padding: 14px 24px 10px; border-bottom: 1px solid var(--line); background: #fffaf2; }}
 .brand {{ display: flex; align-items: center; gap: 10px; }}
+.brandText {{ display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }}
 .logoMark {{ width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: white; display: grid; place-items: center; font-weight: 900; font-size: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.24); }}
 h1 {{ margin: 0; font-size: 24px; letter-spacing: 0; }}
-.meta {{ margin-top: 6px; color: var(--muted); font-size: 13px; }}
+.meta {{ color: var(--muted); font-size: 13px; }}
 main {{ display: grid; grid-template-columns: 1fr; gap: 10px; max-width: 1680px; margin: 0 auto; padding: 12px 18px 24px; }}
 section {{ background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }}
 label {{ display: block; font-size: 10px; font-weight: 800; margin: 0 0 3px; color: #333; white-space: nowrap; text-transform: uppercase; letter-spacing: .02em; }}
@@ -324,14 +325,14 @@ tbody tr:hover {{ background: #fffaf2; }}
 .metricLink {{ color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }}
 .metricLink:hover {{ color: #0b5f9a; }}
 a {{ color: #0b5f9a; }}
+a.bhLink {{ white-space: nowrap; font-weight: 800; }}
 @media print {{ .controls, .module, .urlBox, .hint {{ display:none !important; }} body {{ background:#fff; }} main {{ max-width:none; padding:0; }} section {{ border:0; }} #chart {{ height:520px; }} }}
 @media (max-width: 900px) {{ main {{ padding: 10px; }} #chart {{ height: 420px; }} .controlLine {{ min-width: 1260px; }} }}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><div class="logoMark" aria-hidden="true">O</div><h1>Onoma</h1></div>
-  <div class="meta">Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires.</div>
+  <div class="brand"><div class="logoMark" aria-hidden="true">O</div><div class="brandText"><h1>Onoma</h1><div class="meta">Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires.</div></div></div>
 </header>
 <main>
   <section class="controls">
@@ -474,10 +475,9 @@ const QUALITY = DATA.quality || {{}};
 const SEX = ['F','M','U'];
 const COLORS = ['#126a67','#b33f62','#4f6bed','#b56512','#6a4c93','#2f9e44','#d9480f','#0b7285','#ad2d2d','#5c940d','#7048e8','#087f5b'];
 const MAX_NAMES = 12;
-const INTENT_PRESETS = ['hebraique force', 'arabe foi populaire', 'latin douceur', 'espagnol pierre', 'germanique pouvoir', 'biblique classique', 'court tendance', 'nature rare'];
+const INTENT_PRESETS = ['populaire', 'force', 'douceur', 'pierre', 'pouvoir', 'amour', 'nature', 'rare', 'court', 'tendance'];
 const VALUE_RULES = [
-  {{ label: 'force', re: /\\b(FORCE|FORT|PUISSANT|POUVOIR|ROI|AIGLE|PROTECTION|COURAGE)\\b/, fields: /FORCE|FORT|POUVOIR|AIGLE|DIEU|ROI|GABRIEL|ARNAUD|ARNOLD|MOHAM|AHMED/ }},
-  {{ label: 'foi', re: /\\b(FOI|DIEU|RELIGIEUX|SPIRITUEL|BIBLIQUE|ISLAM|CHRETIEN|JUIF)\\b/, fields: /DIEU|BIBLIQUE|HEBRAIQUE|ARAMEEN|ISLAM|CHRISTIANISME|JUDAISME|GABRIEL|MARIE|JESUS|MOHAM|SARAH/ }},
+  {{ label: 'force', re: /\\b(FORCE|FORT|PUISSANT|POUVOIR|ROI|AIGLE|PROTECTION|COURAGE)\\b/, fields: /FORCE|FORT|POUVOIR|AIGLE|ROI|GABRIEL|ARNAUD|ARNOLD/ }},
   {{ label: 'douceur', re: /\\b(DOUX|DOUCE|TENDRE|PAIX|CALME|POETIQUE|AMOUR)\\b/, fields: /LUNE|LUNA|MARIE|SARA|SARAH|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE/ }},
   {{ label: 'nature', re: /\\b(NATURE|LUNE|PIERRE|MINERAL|FLEUR|EAU|TERRE)\\b/, fields: /LUNE|LUNA|PIERRE|MINERAL|JADE|NATURE|TERRE|EAU|FLEUR/ }},
   {{ label: 'sagesse', re: /\\b(SAGESSE|SAGE|LUMIERE|VERITE|INTELLIGENCE)\\b/, fields: /SAGE|SAGESSE|LUMIERE|VERITE|SOPH|CLAR/ }},
@@ -543,7 +543,8 @@ function behindNameUrl(name) {{
   return 'https://www.behindthename.com/name/' + encodeURIComponent(behindNameSlug(name));
 }}
 function nameLink(name, label='') {{
-  return `<a href="${{escapeHtml(behindNameUrl(name))}}" target="_blank" rel="noopener">${{escapeHtml(label || displayName(name))}}</a>`;
+  const text = label || displayName(name);
+  return `<a class="bhLink" href="${{escapeHtml(behindNameUrl(name))}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">BH ↗</span></a>`;
 }}
 function variantLinks(list) {{
   return list.map(alias => nameLink(alias)).join(', ');
@@ -672,6 +673,8 @@ function readState() {{
   syncOriginPair();
   if (p.get('from')) el('fromInput').value = p.get('from');
   if (p.get('to')) el('toInput').value = p.get('to');
+  state.autoPeriod = p.get('autoPeriod') === '1';
+  state.autoPeriodNamesKey = p.get('autoPeriodNames') || '';
 }}
 
 function writeState(names) {{
@@ -685,9 +688,13 @@ function writeState(names) {{
   p.set('view', el('viewSelect').value);
   if (el('originASelect').value) p.set('originA', el('originASelect').value);
   if (el('originBSelect').value) p.set('originB', el('originBSelect').value);
+  if (state.autoPeriod) {{
+    p.set('autoPeriod', '1');
+    p.set('autoPeriodNames', names.join('|'));
+  }}
   history.replaceState(null, '', '#' + p.toString());
   el('shareUrl').value = shareValue();
-  el('urlState').textContent = 'URL bookmarkable';
+  el('urlState').textContent = state.autoPeriod ? 'Periode recalee sur les annees disponibles' : 'URL bookmarkable';
 }}
 
 function shareValue() {{
@@ -698,9 +705,19 @@ function shareValue() {{
   return location.href;
 }}
 
-const state = {{ visible: [], visibleInitialized: false, knownNames: [], moduleOpen: {{}} }};
+const state = {{ visible: [], visibleInitialized: false, knownNames: [], moduleOpen: {{}}, autoPeriod: false, autoPeriodNamesKey: '' }};
 const VIEW_STORE_KEY = 'prenomExplorer.view.v1';
 const intentCache = new Map();
+
+function resetAutoPeriodIfNamesChanged(names) {{
+  const key = names.join('|');
+  if (!state.autoPeriod || !state.autoPeriodNamesKey || key === state.autoPeriodNamesKey) return;
+  el('fromInput').value = 2000;
+  el('toInput').value = 2025;
+  state.autoPeriod = false;
+  state.autoPeriodNamesKey = '';
+  syncPeriodFromInputs();
+}}
 
 function updateSuggestions() {{
   const q = normalize(el('suggestInput').value);
@@ -744,6 +761,7 @@ function addSuggested() {{
   el('namesInput').value = current.map(displayName).join(', ');
   if (canon && !state.visible.includes(canon)) state.visible.push(canon);
   el('suggestInput').value = '';
+  resetAutoPeriodIfNamesChanged(current);
   render();
 }}
 
@@ -752,6 +770,7 @@ function removeName(name) {{
   el('namesInput').value = current.map(displayName).join(', ');
   state.visible = state.visible.filter(n => n !== name);
   state.knownNames = state.knownNames.filter(n => n !== name);
+  resetAutoPeriodIfNamesChanged(current);
   render();
 }}
 
@@ -825,6 +844,60 @@ function selectedRows(names) {{
     }}
   }}
   return [...grouped.values()].map(row => ({{ ...row, totalRank: totalRankFor(row) }}));
+}}
+
+function availableYearsForSelection(names) {{
+  const sex = el('sexSelect').value;
+  const visible = names.filter(n => state.visible.includes(n));
+  const years = [];
+  for (const name of visible) {{
+    for (const alias of variantsFor(name)) {{
+      const rows = byName.get(alias) || [];
+      for (const r of rows) {{
+        const sx = SEX[r[1]];
+        if (sex && sx !== sex) continue;
+        years.push(r[2] + 1900);
+      }}
+    }}
+  }}
+  return years;
+}}
+
+function replacementNamesForEmptySelection(names) {{
+  const seeds = names.map(normalize).filter(Boolean);
+  const scored = [];
+  for (const n of NAMES) {{
+    const stats = statsFor(n);
+    if (!stats[0]) continue;
+    const key = normalize(n);
+    const related = seeds.some(seed => key.includes(seed.slice(0, 4)) || seed.includes(key.slice(0, 4)));
+    if (!related) continue;
+    scored.push({{ name: canonicalName(n), score: stats[0] + Math.max(0, stats[2]) * 10 }});
+  }}
+  const picked = [...new Map(scored.sort((a, b) => b.score - a.score).map(item => [item.name, item.name])).values()];
+  if (picked.length) return picked.slice(0, Math.max(3, Math.min(MAX_NAMES, names.length || 5)));
+  return ['EMMA', 'GABRIEL', 'JADE', 'MOHAMED', 'ARNAUD'].filter(n => byName.has(n));
+}}
+
+function repairEmptyGraph(names) {{
+  const years = availableYearsForSelection(names);
+  if (years.length) {{
+    el('fromInput').value = Math.min(...years);
+    el('toInput').value = Math.max(...years);
+    state.autoPeriod = true;
+    state.autoPeriodNamesKey = names.join('|');
+    syncPeriodFromInputs();
+    return names;
+  }}
+  const replacements = replacementNamesForEmptySelection(names);
+  if (!replacements.length) return names;
+  el('namesInput').value = replacements.map(displayName).join(', ');
+  state.visible = [...replacements];
+  state.visibleInitialized = true;
+  state.knownNames = [...replacements];
+  state.autoPeriod = false;
+  state.autoPeriodNamesKey = '';
+  return replacements;
 }}
 
 function decadeRows(rows) {{
@@ -1092,9 +1165,9 @@ function renderTable(rows) {{
     const color = COLORS[lastNames.indexOf(r.name) % COLORS.length];
     const meta = cultureFor(r.name);
     const nameText = displayName(r.name);
-    const nameLink = meta && meta.url ? `<a href="${{escapeHtml(meta.url)}}" target="_blank" rel="noopener">${{nameText}}</a>` : nameText;
+    const linkedName = meta && meta.url ? nameLink(r.name, nameText) : nameText;
     const tags = nameTags(r.name).slice(0, 5).map(tag => `<span class="tag">${{escapeHtml(tag)}}</span>`).join('');
-    const nameCell = `<span class="nameCell"><span class="dot" style="background:${{color}}"></span>${{nameLink}}</span><div class="tagList">${{tags}}</div>`;
+    const nameCell = `<span class="nameCell"><span class="dot" style="background:${{color}}"></span>${{linkedName}}</span><div class="tagList">${{tags}}</div>`;
     const culture = meta ? `<span>${{escapeHtml(meta.culture)}}</span><br><span class="cultureMeta">${{escapeHtml(meta.origin)}}</span>` : '<span class="cultureMeta">non renseignee</span>';
     const sourceTitle = `Source INSEE ${{nameText}} ${{r.year}}`;
     const linkMetric = value => `<a class="metricLink" href="${{sourceUrl}}" target="_blank" rel="noopener" title="${{escapeHtml(sourceTitle)}}">${{value}}</a>`;
@@ -1113,23 +1186,40 @@ function renderCultureTop(rows) {{
   }}
   box.classList.remove('hidden');
   box.innerHTML = '';
+  let from = Math.max(1900, Math.min(2025, parseInt(el('fromInput').value || '1900', 10)));
+  let to = Math.max(1900, Math.min(2025, parseInt(el('toInput').value || '2025', 10)));
+  if (from > to) [from, to] = [to, from];
   const byCulture = new Map();
-  for (const r of rows) {{
-    const meta = cultureFor(r.name);
+  for (const raw of DATA.rows) {{
+    const year = raw[2] + 1900;
+    if (year < from || year > to) continue;
+    const canonical = canonicalName(NAMES[raw[0]]);
+    const sex = SEX[raw[1]];
+    const meta = cultureFor(canonical);
     if (!meta) continue;
     const culture = meta.culture;
-    if (!byCulture.has(culture)) byCulture.set(culture, new Map());
+    if (!byCulture.has(culture)) byCulture.set(culture, {{ all: new Map(), F: new Map(), M: new Map() }});
     const names = byCulture.get(culture);
-    const current = names.get(r.name) || {{ name: r.name, count: 0, origin: meta.origin, url: meta.url }};
-    current.count += r.count;
-    names.set(r.name, current);
+    const current = names.all.get(canonical) || {{ name: canonical, count: 0, origin: meta.origin, url: meta.url }};
+    current.count += raw[3];
+    names.all.set(canonical, current);
+    if (sex === 'F' || sex === 'M') {{
+      const sexMap = names[sex];
+      const sexCurrent = sexMap.get(canonical) || {{ name: canonical, count: 0, origin: meta.origin, url: meta.url }};
+      sexCurrent.count += raw[3];
+      sexMap.set(canonical, sexCurrent);
+    }}
   }}
+  const topList = map => [...map.values()].sort((a, b) => b.count - a.count || displayName(a.name).localeCompare(displayName(b.name)));
   for (const [culture, values] of [...byCulture.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {{
-    const top = [...values.values()].sort((a, b) => b.count - a.count || displayName(a.name).localeCompare(displayName(b.name))).slice(0, 3);
+    const top = topList(values.all).slice(0, 3);
+    const girls = topList(values.F).slice(0, 2);
+    const boys = topList(values.M).slice(0, 2);
     if (!top.length) continue;
     const card = document.createElement('div');
     card.className = 'cultureCard';
-    card.innerHTML = `<strong>${{escapeHtml(culture)}}</strong><ol>${{top.map(item => `<li>${{item.url ? `<a href="${{escapeHtml(item.url)}}" target="_blank" rel="noopener">${{displayName(item.name)}}</a>` : displayName(item.name)}} <span class="cultureMeta">${{item.count.toLocaleString('fr-FR')}} · origine ${{escapeHtml(item.origin)}}</span></li>`).join('')}}</ol>`;
+    const row = item => `<li>${{item.url ? nameLink(item.name) : displayName(item.name)}} <span class="cultureMeta">${{item.count.toLocaleString('fr-FR')}} · origine ${{escapeHtml(item.origin)}}</span></li>`;
+    card.innerHTML = `<strong>${{escapeHtml(culture)}}</strong><ol>${{top.map(row).join('')}}</ol><div class="cultureMeta"><strong>2 filles</strong></div><ol>${{girls.map(row).join('') || '<li class="cultureMeta">ND</li>'}}</ol><div class="cultureMeta"><strong>2 garçons</strong></div><ol>${{boys.map(row).join('') || '<li class="cultureMeta">ND</li>'}}</ol>`;
     box.appendChild(card);
   }}
 }}
@@ -1200,7 +1290,7 @@ function renderCultureCompare() {{
         <tbody>
           ${{items.map((item, index) => {{
             const width = Math.max(2, item.count / maxCount * 100);
-            const name = item.url ? `<a href="${{escapeHtml(item.url)}}" target="_blank" rel="noopener">${{displayName(item.name)}}</a>` : displayName(item.name);
+            const name = item.url ? nameLink(item.name) : displayName(item.name);
             const pct = item.startCount ? ((item.endCount - item.startCount) / item.startCount * 100) : null;
             const pctText = pct === null ? 'ND' : `${{pct >= 0 ? '+' : ''}}${{pct.toFixed(1)}}%`;
             return `<tr><td>${{index + 1}}</td><td>${{name}}</td><td><a href="${{cultureRuleUrl(item.culture)}}" target="_blank" rel="noopener">${{escapeHtml(item.culture)}}</a></td><td><div class="barCell"><div class="barTrack"><div class="barFill" style="width:${{width}}%"></div></div><span>${{item.count.toLocaleString('fr-FR')}}</span></div></td><td>${{pctText}}</td><td>${{item.frequency.toFixed(2)}}</td><td>${{item.bestRank || item.totalRank || ''}}</td></tr>`;
@@ -1408,13 +1498,15 @@ function intentFlags(raw) {{
 
 function languageIntentMatches(tokens, fields) {{
   const aliases = {{
-    ARABE: ['ARABE', 'MUSULMAN', 'ISLAM'],
-    HEBRAIQUE: ['HEBRAIQUE', 'JUIF', 'BIBLIQUE', 'ARAMEEN'],
+    ARABE: ['ARABE', 'MAGHREB', 'MOYEN ORIENT'],
+    HEBRAIQUE: ['HEBRAIQUE', 'ARAMEEN'],
     LATIN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
     GERMANIQUE: ['GERMANIQUE', 'ALLEMAND', 'FRANC', 'NORDIQUE'],
     ESPAGNOL: ['ESPAGNOL', 'HISPANIQUE'],
     ITALIEN: ['ITALIEN', 'ITALIE'],
-    BIBLIQUE: ['BIBLIQUE', 'HEBRAIQUE', 'CHRISTIANISME', 'JUDAISME', 'ISLAM'],
+    ROMAN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
+    EUROPE: ['EUROPE', 'FRANCE', 'ITALIE', 'ESPAGNOL', 'GERMANIQUE'],
+    MAGHREB: ['MAGHREB', 'ARABE'],
   }};
   const hits = [];
   for (const token of tokens) {{
@@ -1437,7 +1529,7 @@ function scoreIntentName(name, raw) {{
     meta.origin || '',
     meta.meaning || '',
     ...(aliases || []),
-  ].map(normalize).join(' ');
+  ].map(normalize).join(' ').replace(/\\b(ISLAM|CHRISTIANISME|JUDAISME|MUSULMAN|CHRETIEN|JUIF|RELIGIEUX|SPIRITUEL|BIBLIQUE)\\b/g, ' ');
   let score = 0;
   const reasons = [];
   const languageHits = languageIntentMatches(tokens, fields);
@@ -1473,7 +1565,7 @@ function scoreIntentName(name, raw) {{
   if (flags.short && len <= 5) {{ score += 90; reasons.push('court'); }}
   if (flags.long && len >= 8) {{ score += 70; reasons.push('long'); }}
   if (flags.soft && /LUNE|LUNA|MARIE|SARA|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE/.test(fields)) {{ score += 65; reasons.push('registre doux'); }}
-  if (flags.strong && /FORCE|POUVOIR|AIGLE|DIEU|ROI|PRINCE|GABRIEL|ARNAUD|MOHAM/.test(fields)) {{ score += 85; reasons.push('registre fort'); }}
+  if (flags.strong && /FORCE|POUVOIR|AIGLE|ROI|PRINCE|GABRIEL|ARNAUD|ARNOLD/.test(fields)) {{ score += 85; reasons.push('registre fort'); }}
   if (!tokens.length) score = 0;
   if (score > 0 && stats[0] > 0) score += Math.min(50, Math.log10(stats[0]) * 8);
   return {{ name, score, reasons: [...new Set(reasons)].slice(0, 5), stats }};
@@ -1498,12 +1590,15 @@ function runIntentQuery(raw, limit=25) {{
   return matches;
 }}
 
+let intentVisibleCount = MAX_NAMES;
+
 function addIntentName(name) {{
   const current = parseNames(el('namesInput').value);
   if (!current.includes(name) && current.length < MAX_NAMES) current.push(name);
   el('namesInput').value = current.map(displayName).join(', ');
   if (!state.visible.includes(name)) state.visible.push(name);
   state.visibleInitialized = true;
+  resetAutoPeriodIfNamesChanged(current);
   render();
 }}
 
@@ -1512,6 +1607,7 @@ function applyIntentNames(names) {{
   el('namesInput').value = selected.map(displayName).join(', ');
   state.visible = [...selected];
   state.visibleInitialized = true;
+  resetAutoPeriodIfNamesChanged(selected);
   render();
 }}
 
@@ -1519,18 +1615,25 @@ function renderIntentResults() {{
   const input = document.getElementById('intentText');
   const box = document.getElementById('intentResults');
   if (!input || !box) return;
-  const matches = runIntentQuery(input.value, 25);
+  const matches = runIntentQuery(input.value, 36);
   if (!matches.length) {{
-    box.innerHTML = '<p class="cultureMeta">Aucun resultat. Exemple: arabe foi populaire, hebraique force, latin douceur, espagnol pierre.</p>';
+    box.innerHTML = '<p class="cultureMeta">Aucun resultat. Exemple: populaire, force, douceur, pierre, rare.</p>';
     return;
   }}
-  const topNames = matches.slice(0, MAX_NAMES).map(item => item.name);
-  box.innerHTML = `<div class="miniActions"><button type="button" id="applyIntentTop">Appliquer les 12 premiers</button></div><div class="resultList">${{matches.map(item => {{
+  const visibleMatches = matches.slice(0, intentVisibleCount);
+  const topNames = visibleMatches.slice(0, MAX_NAMES).map(item => item.name);
+  const moreButton = matches.length > visibleMatches.length ? '<button type="button" class="secondary" id="moreIntentBtn">Plus</button>' : '';
+  box.innerHTML = `<div class="miniActions"><button type="button" id="applyIntentTop">Appliquer les 12 visibles</button>${{moreButton}}</div><div class="resultList">${{visibleMatches.map(item => {{
     const meta = cultureFor(item.name) || {{}};
     const why = item.reasons.length ? item.reasons.join(' · ') : cultureText(item.name);
     return `<div class="resultItem"><div><div class="resultName">${{nameLink(item.name)}}</div><div class="resultWhy">${{escapeHtml(why)}} · total ${{item.stats[0].toLocaleString('fr-FR')}} · ${{escapeHtml(meta.origin || 'origine non renseignee')}}</div></div><button type="button" data-add-intent="${{escapeHtml(item.name)}}">Ajouter</button><button type="button" class="secondary" data-apply-intent="${{escapeHtml(item.name)}}">Solo</button></div>`;
   }}).join('')}}</div>`;
   document.getElementById('applyIntentTop').addEventListener('click', () => applyIntentNames(topNames));
+  const moreBtn = document.getElementById('moreIntentBtn');
+  if (moreBtn) moreBtn.addEventListener('click', () => {{
+    intentVisibleCount = Math.min(intentVisibleCount + MAX_NAMES, matches.length);
+    renderIntentResults();
+  }});
   box.querySelectorAll('[data-add-intent]').forEach(btn => btn.addEventListener('click', () => addIntentName(btn.getAttribute('data-add-intent'))));
   box.querySelectorAll('[data-apply-intent]').forEach(btn => btn.addEventListener('click', () => applyIntentNames([btn.getAttribute('data-apply-intent')])));
 }}
@@ -1581,13 +1684,13 @@ function renderModules(rows, names) {{
   const topRows = (QUALITY.top_2025 || []).slice(0, 10).map(([name, count], index) => `<p>${{index + 1}}. ${{displayName(name)}} <span class="cultureMeta">${{count.toLocaleString('fr-FR')}} naissances 2025</span></p>`).join('');
   const qualityHtml = `<p>Periode: ${{QUALITY.min_year}}-${{QUALITY.max_year}} · ${{QUALITY.year_count}} annees</p><p>Sexes: ${{(QUALITY.sex_values || []).join(', ')}}</p><p class="cultureMeta">${{escapeHtml(QUALITY.limits || '')}}</p>`;
   const config = escapeHtml(JSON.stringify(currentConfig(names), null, 2));
-  const queryDefault = escapeHtml(JSON.stringify({{schema_version:'1.0', operator:'OR', conditions:[{{field:'first_name', operator:'contains', value:'lou'}}, {{field:'culture', operator:'contains', value:'biblique'}}]}}, null, 2));
-  const intentDefault = 'hebraique force';
+  const queryDefault = escapeHtml(JSON.stringify({{schema_version:'1.0', operator:'OR', conditions:[{{field:'first_name', operator:'contains', value:'lou'}}, {{field:'culture', operator:'contains', value:'arabe'}}]}}, null, 2));
+  const intentDefault = 'populaire';
   const presetButtons = INTENT_PRESETS.map(value => `<button type="button" class="secondary" data-intent-preset="${{escapeHtml(value)}}">${{escapeHtml(value)}}</button>`).join('');
   const intentPanel = `
       <details class="module" data-module="intent" open><summary>Recherche par intention</summary>
         <div class="intentSearch">
-          <div><label for="intentText">Valeur + langue / origine</label><input id="intentText" value="${{escapeHtml(intentDefault)}}" placeholder="ex: hebraique force, arabe foi, latin douceur, espagnol pierre"></div>
+          <div><label for="intentText">Mots-cles</label><input id="intentText" value="${{escapeHtml(intentDefault)}}" placeholder="ex: populaire, force, douceur, pierre, rare"></div>
           <button type="button" id="intentBtn">Chercher</button>
         </div>
         <div class="presetRow">${{presetButtons}}</div>
@@ -1597,9 +1700,7 @@ function renderModules(rows, names) {{
   const panels = {{
     year: `
       ${{intentPanel}}
-      <details class="module" data-module="peaks" open><summary>Pics et lecture</summary>${{peakRows || '<p>Aucune donnee visible.</p>'}}</details>
-      <details class="module" data-module="config"><summary>Config JSON</summary><textarea id="configText">${{config}}</textarea><div class="miniActions"><button type="button" id="downloadConfigBtn">Telecharger JSON</button><button type="button" class="secondary" id="applyConfigBtn">Appliquer JSON</button></div></details>
-      <details class="module" data-module="import"><summary>Importer un autre pays</summary><p class="cultureMeta">Parseur navigateur pour CSV/TSV/JSON. Il prepare le mapping; l'integration statistique complete demandera une normalisation pays/source.</p><input id="importFile" type="file" accept=".csv,.tsv,.json,.txt"><div class="miniActions"><select id="parserPreset"><option>CSV prenom,annee,sexe,count</option><option>TSV</option><option>JSON rows</option></select></div><div id="importPreview" class="cultureMeta"></div></details>
+      <details class="module" data-module="peaks" open><summary>Resume des pics</summary>${{peakRows || '<p>Aucune donnee visible.</p>'}}</details>
     `,
     decade: `
       <details class="module" data-module="decade_reading" open><summary>Lecture par decennie</summary><p>Les barres additionnent les valeurs par tranche de dix ans sur les prenoms visibles.</p></details>
@@ -1638,6 +1739,7 @@ function renderModules(rows, names) {{
         el('namesInput').value = matches.map(displayName).join(', ');
         state.visible = [...matches];
         state.visibleInitialized = true;
+        resetAutoPeriodIfNamesChanged(matches);
         render();
       }}
     }} catch (error) {{
@@ -1648,10 +1750,12 @@ function renderModules(rows, names) {{
   const intentInput = document.getElementById('intentText');
   if (intentBtn) intentBtn.addEventListener('click', renderIntentResults);
   if (intentInput) intentInput.addEventListener('keydown', event => {{
-    if (event.key === 'Enter') {{ event.preventDefault(); renderIntentResults(); }}
+    if (event.key === 'Enter') {{ event.preventDefault(); intentVisibleCount = MAX_NAMES; renderIntentResults(); }}
   }});
+  if (intentInput) intentInput.addEventListener('input', () => {{ intentVisibleCount = MAX_NAMES; }});
   document.querySelectorAll('[data-intent-preset]').forEach(btn => btn.addEventListener('click', () => {{
     el('intentText').value = btn.getAttribute('data-intent-preset');
+    intentVisibleCount = MAX_NAMES;
     renderIntentResults();
   }}));
   if (intentInput) renderIntentResults();
@@ -1673,11 +1777,20 @@ function render() {{
   syncSexButtons();
   syncPeriodFromInputs();
   document.querySelector('.controls').classList.toggle('showCulture', el('viewSelect').value === 'culture');
-  const names = parseNames(el('namesInput').value);
+  let names = parseNames(el('namesInput').value);
+  resetAutoPeriodIfNamesChanged(names);
   el('namesInput').value = names.map(displayName).join(', ');
   renderVisibility(names);
+  let rows = selectedRows(names);
+  if (!rows.length && names.length) {{
+    const repaired = repairEmptyGraph(names);
+    if (repaired.join('|') !== names.join('|')) {{
+      names = repaired;
+      renderVisibility(names);
+    }}
+    rows = selectedRows(names);
+  }}
   writeState(names);
-  const rows = selectedRows(names);
   el('measureHelp').textContent = (el('measureSelect').value === 'rank' || el('measureSelect').value === 'totalRank')
     ? 'Rang: 1 = prenom le plus donne. Axe inverse; echelle log auto si ecarts trop grands.'
     : '';
@@ -1697,8 +1810,19 @@ document.querySelectorAll('.sexBtn').forEach(btn => btn.addEventListener('click'
   el('sexSelect').value = btn.getAttribute('data-sex');
   render();
 }}));
-['namesInput','sexSelect','measureSelect','viewSelect','fromInput','toInput'].forEach(id => el(id).addEventListener('change', render));
-['fromRange','toRange'].forEach(id => el(id).addEventListener('input', () => {{ syncPeriodFromRanges(id); render(); }}));
+el('namesInput').addEventListener('change', render);
+['sexSelect','measureSelect','viewSelect'].forEach(id => el(id).addEventListener('change', render));
+['fromInput','toInput'].forEach(id => el(id).addEventListener('change', () => {{
+  state.autoPeriod = false;
+  state.autoPeriodNamesKey = '';
+  render();
+}}));
+['fromRange','toRange'].forEach(id => el(id).addEventListener('input', () => {{
+  state.autoPeriod = false;
+  state.autoPeriodNamesKey = '';
+  syncPeriodFromRanges(id);
+  render();
+}}));
 ['originASelect','originBSelect'].forEach(id => el(id).addEventListener('change', () => {{ syncOriginPair(id); render(); }}));
 el('copyUrlBtn').addEventListener('click', async () => {{
   const input = el('shareUrl');
