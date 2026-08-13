@@ -427,6 +427,7 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
         <input id="shareUrl" readonly>
       </div>
       <div class="viewActions">
+        <button id="behindAdvancedBtn" class="secondary" type="button">BH Advanced</button>
         <button id="openModulesBtn" class="secondary" type="button">Ouvrir modules</button>
         <button id="closeModulesBtn" class="secondary" type="button">Fermer modules</button>
         <span id="viewStoreStatus" class="statusPill"></span>
@@ -545,6 +546,33 @@ function behindNameUrl(name) {{
 function nameLink(name, label='') {{
   const text = label || displayName(name);
   return `<a class="bhLink" href="${{escapeHtml(behindNameUrl(name))}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">BH ↗</span></a>`;
+}}
+function behindAdvancedSearchUrl(names=parseNames(el('namesInput').value), keywords='') {{
+  const params = new URLSearchParams();
+  const sex = el('sexSelect').value;
+  if (sex === 'M') params.set('value_gender', 'masculine');
+  if (sex === 'F') params.set('value_gender', 'feminine');
+  const cleanKeywords = String(keywords || '').trim();
+  if (cleanKeywords) {{
+    params.set('operator_meaning', '');
+    params.set('value_meaning', cleanKeywords);
+    params.set('synonyms_meaning', '1');
+    params.set('lookup_meaning', '1');
+  }}
+  if (names.length === 1) {{
+    params.set('operator_related', '');
+    params.set('value_related', displayName(names[0]).toLowerCase());
+    params.set('operator_relationship', '');
+    params.append('value_relationship[]', 'core');
+    params.set('lookup_relationship', '1');
+  }}
+  params.set('operator_display', '');
+  params.append('value_display[]', 'details');
+  const query = params.toString();
+  return 'https://www.behindthename.com/names/browse.php' + (query ? '?' + query : '');
+}}
+function openBehindAdvanced(keywords='') {{
+  window.open(behindAdvancedSearchUrl(parseNames(el('namesInput').value), keywords), '_blank', 'noopener');
 }}
 function variantLinks(list) {{
   return list.map(alias => nameLink(alias)).join(', ');
@@ -1692,6 +1720,7 @@ function renderModules(rows, names) {{
         <div class="intentSearch">
           <div><label for="intentText">Mots-cles</label><input id="intentText" value="${{escapeHtml(intentDefault)}}" placeholder="ex: populaire, force, douceur, pierre, rare"></div>
           <button type="button" id="intentBtn">Chercher</button>
+          <button type="button" class="secondary" id="behindAdvancedIntentBtn">BH Advanced</button>
         </div>
         <div class="presetRow">${{presetButtons}}</div>
         <div id="intentResults" class="cultureMeta"></div>
@@ -1749,6 +1778,8 @@ function renderModules(rows, names) {{
   const intentBtn = document.getElementById('intentBtn');
   const intentInput = document.getElementById('intentText');
   if (intentBtn) intentBtn.addEventListener('click', renderIntentResults);
+  const bhIntentBtn = document.getElementById('behindAdvancedIntentBtn');
+  if (bhIntentBtn) bhIntentBtn.addEventListener('click', () => openBehindAdvanced(intentInput ? intentInput.value : ''));
   if (intentInput) intentInput.addEventListener('keydown', event => {{
     if (event.key === 'Enter') {{ event.preventDefault(); intentVisibleCount = MAX_NAMES; renderIntentResults(); }}
   }});
@@ -1806,6 +1837,7 @@ function render() {{
 el('suggestInput').addEventListener('input', updateSuggestions);
 el('addBtn').addEventListener('click', addSuggested);
 el('suggestInput').addEventListener('keydown', e => {{ if (e.key === 'Enter') {{ e.preventDefault(); addSuggested(); }} }});
+el('behindAdvancedBtn').addEventListener('click', () => openBehindAdvanced());
 document.querySelectorAll('.sexBtn').forEach(btn => btn.addEventListener('click', () => {{
   el('sexSelect').value = btn.getAttribute('data-sex');
   render();
