@@ -1,6 +1,6 @@
 [project]
 name = "onoma"
-version = "0.1.0"
+version = "0.6.0"
 description = "Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires."
 requires-python = ">=3.12"
 readme = "README.md"

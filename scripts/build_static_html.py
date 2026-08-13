@@ -18,6 +18,7 @@ DICTIONARY_PATH = ROOT / "config" / "name_dictionaries.yml"
 SOURCES_PATH = ROOT / "config" / "sources.yml"
 OUT_PATH = ROOT / "outputs" / "onoma.html"
 STANDALONE_PATH = ROOT / "outputs" / "onoma-standalone.html"
+APP_VERSION = "0.6.0"
 
 
 def normalize_name(value: object) -> str:
@@ -163,6 +164,7 @@ def build_payload() -> dict:
     return {
         "meta": {
             "title": "Onoma",
+            "app_version": APP_VERSION,
             "slogan": "Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires.",
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "country": "France",
@@ -240,9 +242,11 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .cultureOnly {{ display: none; }}
 .controls.showCulture .cultureOnly {{ display: block; }}
 .controls.showCulture .controlLine {{ grid-template-columns: 170px 60px minmax(240px, 1fr) 94px 126px 104px 110px 110px 126px 64px 38px 38px 70px 70px; min-width: 1460px; }}
-.chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }}
-.chip {{ display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-left-width: 7px; border-radius: 6px; padding: 4px 6px; background: #fff; font-size: 12px; font-weight: 700; }}
-.chip input {{ width: auto; margin: 0; }}
+.chips {{ display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 9px; padding: 6px 0 0; }}
+.chip {{ display: inline-flex; align-items: center; gap: 6px; color: var(--name-color); white-space: nowrap; font-size: 12px; font-weight: 800; }}
+.chip input {{ width: auto; margin: 0; accent-color: currentColor; }}
+.chip .legendLine {{ width: 28px; }}
+.chip .chipSex {{ color: currentColor; font-weight: 700; }}
 .removeName {{ display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid #c9bfb2; border-radius: 99px; background: #fff; color: #7b1d1d; padding: 0; line-height: 1; font-weight: 800; cursor: pointer; font-size: 12px; }}
 .removeName:hover {{ background: #fff0f0; border-color: #b33f3f; }}
 .hint {{ color: var(--muted); font-size: 11px; line-height: 1.25; margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
@@ -344,7 +348,7 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
 </head>
 <body>
 <header>
-  <div class="brand"><div class="logoMark" aria-hidden="true">O</div><div class="brandText"><h1>Onoma</h1><div class="meta">Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires.</div></div></div>
+  <div class="brand"><div class="logoMark" aria-hidden="true">O</div><div class="brandText"><h1>Onoma</h1><div class="meta">Anthroponym - Explore les prenoms personnels, leurs cultures et leurs histoires. · v{APP_VERSION}</div></div></div>
 </header>
 <main>
   <section class="controls">
@@ -782,6 +786,16 @@ function shareValue() {{
 const state = {{ visible: [], visibleInitialized: false, knownNames: [], moduleOpen: {{}}, autoPeriod: false, autoPeriodNamesKey: '', tableSort: {{ key: 'name', dir: 'asc' }} }};
 const VIEW_STORE_KEY = 'prenomExplorer.view.v1';
 const intentCache = new Map();
+let renderScheduled = false;
+
+function scheduleRender() {{
+  if (renderScheduled) return;
+  renderScheduled = true;
+  requestAnimationFrame(() => {{
+    renderScheduled = false;
+    render();
+  }});
+}}
 
 function resetAutoPeriodIfNamesChanged(names) {{
   const key = names.join('|');
@@ -862,9 +876,9 @@ function renderVisibility(names) {{
   const box = el('visibility');
   box.innerHTML = '';
   names.forEach((name, i) => {{
-    const label = document.createElement('label');
+    const label = document.createElement('div');
     label.className = 'chip';
-    label.style.borderLeftColor = COLORS[i % COLORS.length];
+    label.style.setProperty('--name-color', COLORS[i % COLORS.length]);
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = state.visible.includes(name);
@@ -875,7 +889,21 @@ function renderVisibility(names) {{
     }});
     label.appendChild(cb);
     label.title = variantLabel(name);
-    label.appendChild(document.createTextNode(displayName(name)));
+    const line = document.createElement('span');
+    line.className = 'legendLine';
+    line.setAttribute('aria-hidden', 'true');
+    label.appendChild(line);
+    const link = document.createElement('a');
+    link.className = 'bhLink';
+    link.href = behindNameUrl(name);
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = displayName(name) + ' (↗)';
+    label.appendChild(link);
+    const sex = document.createElement('span');
+    sex.className = 'chipSex';
+    sex.textContent = el('sexSelect').value || 'F/U · M';
+    label.appendChild(sex);
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'removeName';
@@ -2053,7 +2081,7 @@ el('namesInput').addEventListener('change', render);
   state.autoPeriod = false;
   state.autoPeriodNamesKey = '';
   syncPeriodFromRanges(id);
-  render();
+  scheduleRender();
 }}));
 ['originASelect','originBSelect'].forEach(id => el(id).addEventListener('change', () => {{ syncOriginPair(id); render(); }}));
 el('copyUrlBtn').addEventListener('click', async () => {{
@@ -2087,7 +2115,7 @@ el('openModulesBtn').addEventListener('click', () => setAllModules(true));
 el('closeModulesBtn').addEventListener('click', () => setAllModules(false));
 el('chart').addEventListener('mousemove', showTooltip);
 document.querySelector('.chartWrap').addEventListener('mouseleave', () => el('tooltip').style.display = 'none');
-window.addEventListener('resize', () => render());
+window.addEventListener('resize', scheduleRender);
 readState();
 render();
 </script>
