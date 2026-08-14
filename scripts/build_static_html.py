@@ -252,7 +252,7 @@ button.secondary:hover {{ background: #f2f2f5; box-shadow: none; }}
 .cultureOnly {{ display: none; }}
 .controls.showCulture .cultureOnly {{ display: block; }}
 .controls.showCulture .controlLine {{ grid-template-columns: 160px 60px minmax(220px, 1fr) 100px 126px 112px 112px 112px 132px 40px 40px 70px 70px; min-width: 1360px; }}
-.workspace {{ background: #fff; padding: 0; overflow: hidden; }}
+.workspace {{ background: #fff; padding: 0; overflow: visible; }}
 .chips {{ display: flex; flex-wrap: wrap; gap: 7px 10px; align-items: center; margin: 0; padding: 10px 12px; background: #fbfbfd; border-bottom: 1px solid var(--line); }}
 .chip {{ display: inline-flex; align-items: center; gap: 6px; color: var(--name-color); white-space: nowrap; font-size: 12px; font-weight: 800; }}
 .chip input {{ width: auto; margin: 0; accent-color: currentColor; }}
@@ -302,7 +302,7 @@ button.secondary:hover {{ background: #f2f2f5; box-shadow: none; }}
 .variantPopup summary {{ cursor: pointer; color: #0b5f9a; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; list-style: none; }}
 .variantPopup summary::-webkit-details-marker {{ display: none; }}
 .variantPopup[open] .variantPanel {{ display: block; }}
-.variantPanel {{ display: none; position: absolute; z-index: 5; min-width: 220px; max-width: 360px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.16); text-align: left; }}
+.variantPanel {{ display: none; position: absolute; z-index: 30; min-width: 220px; max-width: 360px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.16); text-align: left; }}
 .variantPanel a {{ display: inline-block; margin: 2px 6px 2px 0; }}
 .viewPanel {{ margin: 0; }}
 .panelTitle {{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 2px 0 8px; }}
@@ -664,28 +664,43 @@ function variantPopup(list) {{
   if (!list.length) return '<span class="cultureMeta">-</span>';
   return `<details class="variantPopup"><summary>${{list.length}} variantes</summary><div class="variantPanel">${{variantLinks(list)}}</div></details>`;
 }}
-// Slugs Behind the Name verifies manuellement (page /names/usage/<slug> existante
-// et non vide) pour les 10 origines autorisees. Le reste (champ "culture", texte
-// libre en francais) n'a pas d'equivalent BTN fiable: on ne devine pas de slug,
-// on renvoie vers une recherche Wikipedia qui repond toujours.
-const ORIGIN_BTN_SLUGS = {{
-  ARABE: 'arabic', GERMANIQUE: 'germanic', HEBRAIQUE: 'hebrew', LATIN: 'ancient-roman',
-  ESPAGNOL: 'spanish', ITALIEN: 'italian', CELTIQUE: 'celtic', AFRICAIN: 'african',
-  SLAVE: 'slavic', NORDIQUE: 'norse-mythology',
+// Liens Behind the Name autorises explicitement. Pas de fallback Wikipedia:
+// si la culture/origine locale n'a pas de categorie BTN fiable, on affiche du
+// texte simple non cliquable.
+const BTN_USAGE_SLUGS = {{
+  ARABE: 'arabic',
+  MONDE_ARABE: 'arabic',
+  GERMANIQUE: 'germanic',
+  HEBRAIQUE: 'hebrew',
+  BIBLIQUE: 'biblical',
+  TRADITIONS_BIBLIQUES: 'biblical',
+  LATIN: 'ancient-roman',
+  ESPAGNOL: 'spanish',
+  ITALIEN: 'italian',
+  CELTIQUE: 'celtic',
+  AFRICAIN: 'african',
+  SLAVE: 'slavic',
+  NORDIQUE: 'norse-mythology',
+  GREC: 'greek',
+  GRECQUE: 'greek',
+  PERSAN: 'persian',
 }};
-function safeExternalUrl(value) {{
-  return 'https://fr.wikipedia.org/w/index.php?search=' + encodeURIComponent(String(value || '') + ' prenom');
+function usageSlugFor(value) {{
+  const key = normalize(value).replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  if (BTN_USAGE_SLUGS[key]) return BTN_USAGE_SLUGS[key];
+  const tokens = key.split('_').filter(Boolean);
+  for (const token of tokens) {{
+    if (BTN_USAGE_SLUGS[token]) return BTN_USAGE_SLUGS[token];
+  }}
+  return '';
 }}
 function lookupLink(kind, value, labelOverride='') {{
   const label = String(value || '').trim();
   if (!label) return '';
   const text = labelOverride || label;
-  let url = safeExternalUrl(label);
-  if (kind === 'origin') {{
-    const firstToken = normalize(label).split(/[^A-Z]+/)[0] || '';
-    const slug = ORIGIN_BTN_SLUGS[firstToken];
-    if (slug) url = `https://www.behindthename.com/names/usage/${{slug}}`;
-  }}
+  const slug = usageSlugFor(label);
+  if (!slug) return `<span>${{escapeHtml(text)}}</span>`;
+  const url = `https://www.behindthename.com/names/usage/${{slug}}`;
   return `<a class="bhLink" href="${{escapeHtml(url)}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">(↗)</span></a>`;
 }}
 function originFor(name) {{
@@ -693,7 +708,8 @@ function originFor(name) {{
   return meta && meta.origin ? meta.origin : '';
 }}
 function cultureRuleUrl(value) {{
-  return 'https://fr.wikipedia.org/w/index.php?search=' + encodeURIComponent(value + ' prénom origine règles choix prénom');
+  const slug = usageSlugFor(value);
+  return slug ? `https://www.behindthename.com/names/usage/${{slug}}` : '';
 }}
 function nameTags(name) {{
   // Origine et culture ont deja leurs propres colonnes dans le tableau:
@@ -1477,7 +1493,7 @@ function renderCultureCompare() {{
   const maxCount = Math.max(...groups.flatMap(([, items]) => items.map(item => item.count)), 1);
   box.innerHTML = `<div class="panelTitle"><h2>Top 25 des prenoms par origine</h2><span>${{from}}-${{to}} · ${{sex || 'tous sexes'}} · comparaison ${{groups.map(([origin]) => origin).join(' / ')}}</span></div>` + groups.map(([origin, items]) => `
     <div class="cultureCard">
-      <strong><a href="${{cultureRuleUrl(origin)}}" target="_blank" rel="noopener">${{escapeHtml(origin)}}</a></strong>
+      <strong>${{lookupLink('origin', origin, shortOrigin(origin))}}</strong>
       <table>
         <thead><tr><th>#</th><th>Prenom</th><th>Culture</th><th>Naissances</th><th>Progression</th><th>Freq</th><th>Meilleur rang</th></tr></thead>
         <tbody>
