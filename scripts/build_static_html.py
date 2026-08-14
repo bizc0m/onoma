@@ -316,6 +316,7 @@ button.secondary:hover {{ background: #f2f2f5; box-shadow: none; }}
 .moduleGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; padding: 12px; border-top: 1px solid var(--line); background: #fbfbfd; }}
 .module {{ border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fff; min-height: 0; overflow-x: auto; }}
 .module summary {{ cursor: pointer; font-weight: 800; font-size: 12px; }}
+.alphaBadge {{ color: #d70015; font-size: 11px; font-weight: 900; margin-left: 6px; }}
 .module h3 {{ margin: 0 0 8px; font-size: 13px; }}
 .module p {{ margin: 5px 0; font-size: 13px; }}
 .peakList {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin-top: 6px; }}
@@ -1997,7 +1998,7 @@ function renderModules(rows, names) {{
   const conceptButtons = INTENT_CONCEPT_PRESETS.map(value => `<button type="button" class="secondary" data-intent-concept="${{escapeHtml(value)}}">${{escapeHtml(value)}}</button>`).join('');
   const originButtons = INTENT_ORIGIN_PRESETS.map(value => `<button type="button" class="secondary" data-intent-origin="${{escapeHtml(value)}}">${{escapeHtml(value)}}</button>`).join('');
   const intentPanel = `
-      <details class="module" data-module="intent" open><summary>Recherche par intention</summary>
+      <details class="module" data-module="intent"><summary>Recherche par intention <span class="alphaBadge">(alpha)</span></summary>
         <div class="intentSearch">
           <div><label for="intentConceptText">Concepts</label><input id="intentConceptText" value="${{escapeHtml(intentConceptDefault)}}" placeholder="force, douceur, rare"></div>
           <div><label for="intentOriginText">Origines</label><input id="intentOriginText" value="" placeholder="arabe, germanique, latin"></div>
@@ -2010,7 +2011,7 @@ function renderModules(rows, names) {{
         </div>
         <div id="intentResults" class="cultureMeta"></div>
       </details>
-      <details class="module" data-module="builder" open><summary>Constructeur</summary>
+      <details class="module" data-module="builder"><summary>Constructeur <span class="alphaBadge">(alpha)</span></summary>
         <p class="cultureMeta">Accepte "EMMA &amp; GABRIEL" (deux prenoms), "arabe + populaire" ou "hebraique + force" (origine + concept).</p>
         <div class="intentSearch">
           <div><label for="builderText">Requete</label><input id="builderText" value="EMMA &amp; GABRIEL" placeholder="EMMA &amp; GABRIEL"></div>
@@ -2022,7 +2023,7 @@ function renderModules(rows, names) {{
   const panels = {{
     year: `
       ${{intentPanel}}
-      <details class="module" data-module="peaks" open><summary>Resume des pics</summary>${{peakRows || '<p>Aucune donnee visible.</p>'}}</details>
+      <details class="module" data-module="peaks"><summary>Resume des pics <span class="alphaBadge">(alpha)</span></summary>${{peakRows || '<p>Aucune donnee visible.</p>'}}</details>
     `,
     decade: `
       <details class="module" data-module="decade_reading" open><summary>Lecture par decennie</summary><p>Les barres additionnent les valeurs par tranche de dix ans sur les prenoms visibles.</p></details>
