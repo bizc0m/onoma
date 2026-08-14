@@ -18,7 +18,7 @@ DICTIONARY_PATH = ROOT / "config" / "name_dictionaries.yml"
 SOURCES_PATH = ROOT / "config" / "sources.yml"
 OUT_PATH = ROOT / "outputs" / "onoma.html"
 STANDALONE_PATH = ROOT / "outputs" / "onoma-standalone.html"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.7.0"
 
 
 def normalize_name(value: object) -> str:
@@ -209,47 +209,56 @@ def render_html(payload: dict) -> str:
 <style>
 :root {{
   color-scheme: light;
-  --bg: #f7f5f0;
+  --bg: #1b1d22;
+  --chrome: #f6f6f8;
+  --surface: #ffffff;
+  --soft: #f2f2f5;
   --panel: #ffffff;
   --ink: #161616;
-  --muted: #666;
-  --line: #d8d2c7;
-  --accent: #126a67;
+  --muted: #74747b;
+  --line: #e4e4e9;
+  --accent: #0a84ff;
+  --accent-2: #ff9500;
+  --danger: #ff453a;
+  --radius: 14px;
 }}
 * {{ box-sizing: border-box; }}
-body {{ margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }}
-header {{ padding: 14px 24px 10px; border-bottom: 1px solid var(--line); background: #fffaf2; }}
+html {{ background: var(--bg); }}
+body {{ margin: 0; min-height: 100dvh; padding: 28px; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: radial-gradient(circle at 20% 0%, #2a2d35 0, #1b1d22 42%, #14161a 100%); color: var(--ink); font-variant-numeric: tabular-nums; }}
+header {{ max-width: 1500px; margin: 0 auto; padding: 18px 22px 14px 112px; border: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid var(--line); border-radius: 26px 26px 0 0; background: var(--chrome); position: relative; box-shadow: 0 22px 70px rgba(0,0,0,.34); }}
+header::before {{ content: ""; position: absolute; left: 34px; top: 25px; width: 13px; height: 13px; border-radius: 50%; background: #ff5f57; box-shadow: 32px 0 0 #febc2e, 64px 0 0 #28c840; }}
 .brand {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }}
 .brandMain {{ display: flex; align-items: center; gap: 10px; min-width: 0; }}
 .brandText {{ display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }}
 .brandActions {{ display: flex; align-items: center; gap: 8px; }}
-.logoMark {{ width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: white; display: grid; place-items: center; font-weight: 900; font-size: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.24); }}
-h1 {{ margin: 0; font-size: 24px; letter-spacing: 0; }}
+.logoMark {{ width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), #30b0c7); color: white; display: grid; place-items: center; font-weight: 900; font-size: 19px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }}
+h1 {{ margin: 0; font-size: 24px; letter-spacing: 0; font-weight: 800; }}
 .meta {{ color: var(--muted); font-size: 13px; }}
-main {{ display: grid; grid-template-columns: 1fr; gap: 10px; max-width: 1680px; margin: 0 auto; padding: 12px 18px 24px; }}
-section {{ background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }}
-label {{ display: block; font-size: 10px; font-weight: 800; margin: 0 0 3px; color: #333; white-space: nowrap; text-transform: uppercase; letter-spacing: .02em; }}
+main {{ display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 1500px; margin: 0 auto; padding: 14px 16px 18px; background: var(--surface); border-left: 1px solid rgba(255,255,255,.08); border-right: 1px solid rgba(255,255,255,.08); }}
+section {{ background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }}
+label {{ display: block; font-size: 10px; font-weight: 750; margin: 0 0 4px; color: #58585f; white-space: nowrap; text-transform: uppercase; letter-spacing: 0; }}
 input, select, button {{ font: inherit; }}
-input, select {{ width: 100%; border: 1px solid #bdb7ac; border-radius: 6px; padding: 6px 8px; background: white; color: var(--ink); min-height: 34px; font-size: 14px; }}
-button {{ border: 1px solid #1c5552; background: var(--accent); color: white; border-radius: 6px; padding: 6px 9px; cursor: pointer; min-height: 34px; white-space: nowrap; transition: transform .16s ease, background .16s ease, border-color .16s ease; font-size: 14px; }}
-button:hover {{ background: #0f5d5a; }}
+input, select {{ width: 100%; border: 1px solid #d2d2d7; border-radius: 9px; padding: 7px 10px; background: #fff; color: var(--ink); min-height: 34px; font-size: 13px; box-shadow: inset 0 1px 0 rgba(0,0,0,.02); }}
+button {{ border: 1px solid #0875df; background: var(--accent); color: white; border-radius: 9px; padding: 7px 10px; cursor: pointer; min-height: 34px; white-space: nowrap; transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease; font-size: 13px; font-weight: 700; }}
+button:hover {{ background: #0071e3; box-shadow: 0 5px 14px rgba(10,132,255,.22); }}
 button:active {{ transform: translateY(1px); }}
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {{ outline: 2px solid #126a67; outline-offset: 2px; }}
-button.secondary {{ background: white; color: #174b48; }}
-button.secondary:hover {{ background: #f4f0e8; }}
+button.secondary {{ background: #fff; color: #2f3037; border-color: #d2d2d7; }}
+button.secondary:hover {{ background: #f2f2f5; box-shadow: none; }}
 .controls {{ overflow-x: auto; }}
-.controlLine {{ display: grid; grid-template-columns: 190px 64px minmax(280px, 1fr) 98px 132px 108px 132px 40px 40px 74px 74px; gap: 6px; align-items: end; min-width: 1240px; }}
+.controlLine {{ display: grid; grid-template-columns: 150px 58px minmax(350px, 1fr) 94px 126px 110px 128px 44px 44px 62px 68px; gap: 8px; align-items: end; min-width: 1310px; }}
 .controlField {{ min-width: 0; }}
 .controlButton {{ display: flex; align-items: end; }}
 .cultureOnly {{ display: none; }}
 .controls.showCulture .cultureOnly {{ display: block; }}
-.controls.showCulture .controlLine {{ grid-template-columns: 170px 60px minmax(240px, 1fr) 94px 126px 104px 110px 110px 126px 38px 38px 70px 70px; min-width: 1380px; }}
-.chips {{ display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 9px; padding: 6px 0 0; }}
+.controls.showCulture .controlLine {{ grid-template-columns: 160px 60px minmax(220px, 1fr) 100px 126px 112px 112px 112px 132px 40px 40px 70px 70px; min-width: 1360px; }}
+.workspace {{ background: #fff; padding: 0; overflow: hidden; }}
+.chips {{ display: flex; flex-wrap: wrap; gap: 7px 10px; align-items: center; margin: 0; padding: 10px 12px; background: #fbfbfd; border-bottom: 1px solid var(--line); }}
 .chip {{ display: inline-flex; align-items: center; gap: 6px; color: var(--name-color); white-space: nowrap; font-size: 12px; font-weight: 800; }}
 .chip input {{ width: auto; margin: 0; accent-color: currentColor; }}
 .chip .legendItem {{ color: currentColor; }}
-.removeName {{ display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid #c9bfb2; border-radius: 99px; background: #fff; color: #7b1d1d; padding: 0; line-height: 1; font-weight: 800; cursor: pointer; font-size: 12px; }}
-.removeName:hover {{ background: #fff0f0; border-color: #b33f3f; }}
+.removeName {{ display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid #d2d2d7; border-radius: 99px; background: #fff; color: var(--danger); padding: 0; line-height: 1; font-weight: 800; cursor: pointer; font-size: 12px; min-height: 18px; }}
+.removeName:hover {{ background: #fff1f0; border-color: var(--danger); box-shadow: none; }}
 .hint {{ color: var(--muted); font-size: 11px; line-height: 1.25; margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .measureHelp {{ margin-top: 4px; min-height: 15px; color: #5a5148; font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .periodField {{ min-width: 140px; }}
@@ -260,8 +269,8 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .urlBox {{ margin-top: 7px; font-size: 11px; display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; }}
 .urlBox label {{ margin: 0; }}
 .urlBox input {{ font-size: 11px; padding: 5px 7px; min-height: 28px; }}
-.sexToggle {{ display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #bdb7ac; border-radius: 6px; overflow: hidden; min-height: 34px; background: #fff; }}
-.sexBtn {{ border: 0; border-right: 1px solid #d8d2c7; border-radius: 0; background: #fff; color: #333; min-height: 32px; padding: 4px 6px; font-weight: 800; }}
+.sexToggle {{ display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #d2d2d7; border-radius: 9px; overflow: hidden; min-height: 34px; background: #fff; padding: 2px; gap: 2px; }}
+.sexBtn {{ border: 0; border-radius: 7px; background: transparent; color: #3a3a40; min-height: 28px; padding: 4px 6px; font-weight: 800; box-shadow: none; }}
 .sexBtn:last-child {{ border-right: 0; }}
 .sexBtn.active {{ background: var(--accent); color: #fff; }}
 .visuallyHidden {{ position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }}
@@ -270,15 +279,15 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .viewActions {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 7px; }}
 .viewActions button {{ min-height: 28px; padding: 4px 7px; font-size: 11px; }}
 .statusPill {{ color: var(--muted); font-size: 11px; }}
-#chart {{ width: 100%; height: 540px; display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; }}
-.chartWrap {{ position: relative; }}
+#chart {{ width: 100%; height: 500px; display: block; background: #fff; border: 0; border-radius: 0; }}
+.chartWrap {{ position: relative; border-bottom: 1px solid var(--line); }}
 .tooltip {{ position: absolute; pointer-events: auto; display: none; z-index: 2; max-width: 270px; border: 1px solid #1f2933; border-radius: 6px; padding: 7px 9px; background: rgba(255,255,255,.96); color: #111; box-shadow: 0 6px 18px rgba(0,0,0,.14); font-size: 13px; line-height: 1.35; }}
 .tooltip strong {{ display: block; }}
 .tooltip a {{ color: inherit; text-decoration: underline; text-underline-offset: 2px; }}
 .toolbar {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 8px; }}
 .stats {{ color: var(--muted); font-size: 13px; }}
-.cultureGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }}
-.cultureCard {{ border: 1px solid #e0d8cc; border-radius: 6px; padding: 10px; background: #fffdf9; }}
+.cultureGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; padding: 12px; }}
+.cultureCard {{ border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fbfbfd; }}
 .cultureCard strong {{ display: block; font-size: 13px; margin-bottom: 6px; }}
 .cultureCard ol {{ margin: 0; padding-left: 20px; font-size: 13px; }}
 .cultureCard li {{ margin: 3px 0; }}
@@ -288,30 +297,30 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .legendLine {{ width: 26px; height: 0; border-top: 3px solid currentColor; }}
 .legendLine.male {{ border-top-style: dashed; }}
 .tagList {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }}
-.tag {{ display:inline-flex; border:1px solid #d8d2c7; border-radius:4px; padding:2px 6px; font-size:11px; background:#fff; color:#4d463c; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+.tag {{ display:inline-flex; border:1px solid #d2d2d7; border-radius:6px; padding:2px 6px; font-size:11px; background:#fff; color:#5f6068; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
 .variantPopup {{ position: relative; display: inline-block; }}
 .variantPopup summary {{ cursor: pointer; color: #0b5f9a; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; list-style: none; }}
 .variantPopup summary::-webkit-details-marker {{ display: none; }}
 .variantPopup[open] .variantPanel {{ display: block; }}
 .variantPanel {{ display: none; position: absolute; z-index: 5; min-width: 220px; max-width: 360px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.16); text-align: left; }}
 .variantPanel a {{ display: inline-block; margin: 2px 6px 2px 0; }}
-.viewPanel {{ margin-top: 12px; }}
+.viewPanel {{ margin: 0; }}
 .panelTitle {{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 2px 0 8px; }}
 .panelTitle h2 {{ margin: 0; font-size: 15px; }}
 .panelTitle span {{ color: var(--muted); font-size: 12px; }}
-.cultureCompare {{ margin-top: 0; overflow-x: auto; }}
+.cultureCompare {{ margin: 0; padding: 12px; overflow-x: auto; }}
 .cultureCompare table {{ min-width: 980px; margin-top: 0; }}
 .barCell {{ display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; min-width: 160px; }}
 .barTrack {{ height: 8px; background: #eee7dd; border-radius: 99px; overflow: hidden; }}
 .barFill {{ height: 100%; background: var(--accent); border-radius: 99px; }}
-.moduleGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }}
-.module {{ border: 1px solid #e0d8cc; border-radius: 6px; padding: 8px 9px; background: #fffdf9; min-height: 0; overflow-x: auto; }}
+.moduleGrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; padding: 12px; border-top: 1px solid var(--line); background: #fbfbfd; }}
+.module {{ border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fff; min-height: 0; overflow-x: auto; }}
 .module summary {{ cursor: pointer; font-weight: 800; font-size: 12px; }}
 .module h3 {{ margin: 0 0 8px; font-size: 13px; }}
 .module p {{ margin: 5px 0; font-size: 13px; }}
 .peakList {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin-top: 6px; }}
-.peakCard {{ display: block; border: 1px solid #eee7dd; border-radius: 6px; padding: 7px 8px; background: #fff; color: inherit; text-decoration: none; }}
-.peakCard:hover {{ border-color: var(--accent); background: #f8f4ec; }}
+.peakCard {{ display: block; border: 1px solid var(--line); border-radius: 10px; padding: 8px 9px; background: #fbfbfd; color: inherit; text-decoration: none; }}
+.peakCard:hover {{ border-color: var(--accent); background: #eef6ff; }}
 .peakCard strong {{ display: inline-block; margin-bottom: 3px; }}
 .peakCard span {{ display: block; color: var(--muted); font-size: 12px; line-height: 1.25; }}
 .module textarea {{ width: 100%; min-height: 96px; border: 1px solid #bdb7ac; border-radius: 6px; padding: 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
@@ -319,25 +328,25 @@ button.secondary:hover {{ background: #f4f0e8; }}
 .intentSearch {{ display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; align-items: end; }}
 .intentSearch input {{ min-width: 220px; }}
 .intentGroups {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }}
-.intentGroup {{ border: 1px solid #eee7dd; border-radius: 6px; padding: 7px; background: #fff; }}
+.intentGroup {{ border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fbfbfd; }}
 .intentGroup strong {{ display: block; margin-bottom: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }}
 .presetRow {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }}
 .presetRow button {{ padding: 4px 7px; min-height: 0; font-size: 11px; }}
 .resultList {{ display: grid; gap: 6px; margin-top: 8px; }}
-.resultItem {{ display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; border: 1px solid #eee7dd; border-radius: 6px; padding: 6px 8px; background: #fff; }}
+.resultItem {{ display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; background: #fff; }}
 .resultName {{ font-weight: 800; }}
 .resultWhy {{ color: var(--muted); font-size: 12px; }}
 .resultItem button {{ padding: 5px 8px; min-height: 0; font-size: 12px; }}
 .hidden {{ display: none !important; }}
-table {{ width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }}
-th, td {{ padding: 7px 8px; border-bottom: 1px solid #eee7dd; text-align: right; }}
+table {{ width: 100%; border-collapse: collapse; font-size: 12px; margin: 0; }}
+th, td {{ padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; }}
 th:first-child, td:first-child, th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4) {{ text-align: left; }}
-th {{ color: #4d463c; font-size: 11px; font-weight: 800; background: #fbf7ef; position: sticky; top: 0; z-index: 1; }}
+th {{ color: #5f6068; font-size: 11px; font-weight: 800; background: #f6f6f8; position: sticky; top: 0; z-index: 1; }}
 th[data-sort] {{ cursor: pointer; user-select: none; white-space: nowrap; }}
 th[data-sort]::after {{ content: ' ↕'; color: var(--muted); font-weight: 400; }}
 th[data-sort].sortAsc::after {{ content: ' ↑'; color: var(--accent); font-weight: 800; }}
 th[data-sort].sortDesc::after {{ content: ' ↓'; color: var(--accent); font-weight: 800; }}
-tbody tr:hover {{ background: #fffaf2; }}
+tbody tr:hover {{ background: #f5f9ff; }}
 .nameCell {{ display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }}
 .nameCell a {{ font-weight: 800; }}
 .dot {{ display: inline-block; width: 11px; height: 11px; border-radius: 99px; border: 1px solid rgba(0,0,0,.25); }}
@@ -347,10 +356,11 @@ tbody tr:hover {{ background: #fffaf2; }}
 .birthCount.sexU {{ color: #555; }}
 .metricLink {{ color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }}
 .metricLink:hover {{ color: #0b5f9a; }}
-a {{ color: #0b5f9a; }}
+a {{ color: #0066cc; }}
 a.bhLink {{ white-space: nowrap; font-weight: 800; }}
-@media print {{ .controls, .module, .urlBox, .hint {{ display:none !important; }} body {{ background:#fff; }} main {{ max-width:none; padding:0; }} section {{ border:0; }} #chart {{ height:520px; }} }}
-@media (max-width: 900px) {{ main {{ padding: 10px; }} #chart {{ height: 420px; }} .controlLine {{ min-width: 1260px; }} .intentSearch, .intentGroups {{ grid-template-columns: 1fr; }} }}
+.sourceFooter {{ max-width: 1500px; margin: 0 auto 28px; padding: 14px 18px 18px; border: 1px solid rgba(255,255,255,.08); border-top: 1px solid var(--line); border-radius: 0 0 26px 26px; background: #fbfbfd; color: var(--muted); font-size: 12px; line-height: 1.5; box-shadow: 0 22px 70px rgba(0,0,0,.34); }}
+@media print {{ .controls, .module, .urlBox, .hint {{ display:none !important; }} body {{ background:#fff; padding:0; }} header, main, .sourceFooter {{ max-width:none; box-shadow:none; border-radius:0; }} main {{ padding:0; }} section {{ border:0; }} #chart {{ height:520px; }} }}
+@media (max-width: 900px) {{ body {{ padding: 10px; }} header {{ padding-left: 22px; border-radius: 18px 18px 0 0; }} header::before {{ display: none; }} main {{ padding: 10px; }} #chart {{ height: 420px; }} .controlLine {{ min-width: 1260px; }} .intentSearch, .intentGroups {{ grid-template-columns: 1fr; }} .sourceFooter {{ border-radius: 0 0 18px 18px; }} }}
 </style>
 </head>
 <body>
@@ -465,7 +475,7 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
     </details>
   </section>
   <!-- interface-block: 03-analysis-workspace -->
-  <section>
+  <section class="workspace">
     <!-- interface-block: 03a-chart-legend -->
     <div id="visibility" class="chips"></div>
     <div class="cultureMeta">ligne pleine: F/U · pointille: M</div>
@@ -488,7 +498,7 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
   </section>
 </main>
 <!-- interface-block: 04-source-footer -->
-<section style="margin:0 24px 24px">
+<section class="sourceFooter">
   <strong>Sources</strong><br>
   INSEE - Fichier des prenoms 2025:
   <a href="https://www.insee.fr/fr/statistiques/8595130?sommaire=8595113">page source</a>,
