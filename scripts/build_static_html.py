@@ -484,17 +484,17 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
       <canvas id="chart"></canvas>
       <div id="tooltip" class="tooltip"></div>
     </div>
+    <!-- interface-block: 03c-data-table -->
+    <table>
+      <thead><tr><th data-sort="name">Prenom</th><th data-sort="culture">Culture</th><th data-sort="origin">Origine</th><th>Variantes</th><th data-sort="year">Derniere annee</th><th data-sort="F">Naissances F</th><th data-sort="M">Naissances M</th><th data-sort="frequency">Freq / 10 000</th><th data-sort="totalRank">Rang total annee</th></tr></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
     <!-- interface-block: 03c-culture-top -->
     <div id="cultureTop" class="cultureGrid"></div>
     <!-- interface-block: 03d-culture-compare -->
     <div id="cultureCompare" class="viewPanel cultureCompare"></div>
     <!-- interface-block: 03e-view-modules -->
     <div id="modules" class="viewPanel moduleGrid"></div>
-    <!-- interface-block: 03f-data-table -->
-    <table>
-      <thead><tr><th data-sort="name">Prenom</th><th data-sort="culture">Culture</th><th data-sort="origin">Origine</th><th>Variantes</th><th data-sort="year">Derniere annee</th><th data-sort="F">Naissances F</th><th data-sort="M">Naissances M</th><th data-sort="frequency">Freq / 10 000</th><th data-sort="totalRank">Rang total annee</th></tr></thead>
-      <tbody id="tableBody"></tbody>
-    </table>
   </section>
 </main>
 <!-- interface-block: 04-source-footer -->
