@@ -18,7 +18,7 @@ DICTIONARY_PATH = ROOT / "config" / "name_dictionaries.yml"
 SOURCES_PATH = ROOT / "config" / "sources.yml"
 OUT_PATH = ROOT / "outputs" / "onoma.html"
 STANDALONE_PATH = ROOT / "outputs" / "onoma-standalone.html"
-APP_VERSION = "0.6.0"
+APP_VERSION = "1.2.0"
 
 
 def normalize_name(value: object) -> str:
@@ -407,10 +407,10 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
           <option value="year">Annee</option>
           <option value="decade">Decennie</option>
           <option value="culture">Culture</option>
-          <option value="geography">Geographie</option>
-          <option value="map">Carte</option>
-          <option value="blocks">Pays/blocs</option>
-          <option value="import">Import</option>
+          <option value="geography">Geographie (preparation)</option>
+          <option value="map">Carte (preparation)</option>
+          <option value="blocks">Pays/blocs (preparation)</option>
+          <option value="import">Import (apercu)</option>
           <option value="saved">Vues</option>
           <option value="ontology">Ontologie</option>
           <option value="sources">Sources</option>
@@ -457,7 +457,7 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
         <input id="shareUrl" readonly>
       </div>
       <div class="viewActions">
-        <button id="behindAdvancedBtn" class="secondary" type="button">BH Advanced</button>
+        <button id="behindAdvancedBtn" class="secondary" type="button">Recherche externe (&#8599;)</button>
         <button id="openModulesBtn" class="secondary" type="button">Ouvrir modules</button>
         <button id="closeModulesBtn" class="secondary" type="button">Fermer modules</button>
         <span id="viewStoreStatus" class="statusPill"></span>
@@ -524,12 +524,15 @@ const LANGUAGE_INTENT_ALIASES = {{
   EUROPE: ['EUROPE', 'FRANCE', 'ITALIE', 'ESPAGNOL', 'GERMANIQUE'],
   MAGHREB: ['MAGHREB', 'ARABE'],
 }};
+// fields: \\b en tete seulement (pas en fin) pour garder les prefixes voulus
+// (SOPH -> Sophie, CLAR -> Clara) tout en bloquant les faux positifs du type
+// EAU trouve dans BEAU/BEAUDOIN/BEAUTY.
 const VALUE_RULES = [
-  {{ label: 'force', re: /\\b(FORCE|FORT|PUISSANT|POUVOIR|ROI|AIGLE|PROTECTION|COURAGE)\\b/, fields: /FORCE|FORT|POUVOIR|AIGLE|ROI|GABRIEL|ARNAUD|ARNOLD/ }},
-  {{ label: 'douceur', re: /\\b(DOUX|DOUCE|TENDRE|PAIX|CALME|POETIQUE|AMOUR)\\b/, fields: /LUNE|LUNA|MARIE|SARA|SARAH|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE/ }},
-  {{ label: 'nature', re: /\\b(NATURE|LUNE|PIERRE|MINERAL|FLEUR|EAU|TERRE)\\b/, fields: /LUNE|LUNA|PIERRE|MINERAL|JADE|NATURE|TERRE|EAU|FLEUR/ }},
-  {{ label: 'sagesse', re: /\\b(SAGESSE|SAGE|LUMIERE|VERITE|INTELLIGENCE)\\b/, fields: /SAGE|SAGESSE|LUMIERE|VERITE|SOPH|CLAR/ }},
-  {{ label: 'amour', re: /\\b(AMOUR|AIMER|AIME|TENDRESSE)\\b/, fields: /AMOUR|AIMER|AIME|AMADEO|AMADEUS|AMEDEE/ }},
+  {{ label: 'force', re: /\\b(FORCE|FORT|PUISSANT|POUVOIR|ROI|AIGLE|PROTECTION|COURAGE)\\b/, fields: /\\b(?:FORCE|FORT|POUVOIR|AIGLE|ROI|GABRIEL|ARNAUD|ARNOLD)/ }},
+  {{ label: 'douceur', re: /\\b(DOUX|DOUCE|TENDRE|PAIX|CALME|POETIQUE|AMOUR)\\b/, fields: /\\b(?:LUNE|LUNA|MARIE|SARA|SARAH|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE)/ }},
+  {{ label: 'nature', re: /\\b(NATURE|LUNE|PIERRE|MINERAL|FLEUR|EAU|TERRE)\\b/, fields: /\\b(?:LUNE|LUNA|PIERRE|MINERAL|JADE|NATURE|TERRE|EAU|FLEUR)/ }},
+  {{ label: 'sagesse', re: /\\b(SAGESSE|SAGE|LUMIERE|VERITE|INTELLIGENCE)\\b/, fields: /\\b(?:SAGE|SAGESSE|LUMIERE|VERITE|SOPH|CLAR)/ }},
+  {{ label: 'amour', re: /\\b(AMOUR|AIMER|AIME|TENDRESSE)\\b/, fields: /\\b(?:AMOUR|AIMER|AIME|AMADEO|AMADEUS|AMEDEE)/ }},
 ];
 let hoverPoints = [];
 let lastRows = [];
@@ -651,13 +654,29 @@ function variantPopup(list) {{
   if (!list.length) return '<span class="cultureMeta">-</span>';
   return `<details class="variantPopup"><summary>${{list.length}} variantes</summary><div class="variantPanel">${{variantLinks(list)}}</div></details>`;
 }}
+// Slugs Behind the Name verifies manuellement (page /names/usage/<slug> existante
+// et non vide) pour les 10 origines autorisees. Le reste (champ "culture", texte
+// libre en francais) n'a pas d'equivalent BTN fiable: on ne devine pas de slug,
+// on renvoie vers une recherche Wikipedia qui repond toujours.
+const ORIGIN_BTN_SLUGS = {{
+  ARABE: 'arabic', GERMANIQUE: 'germanic', HEBRAIQUE: 'hebrew', LATIN: 'ancient-roman',
+  ESPAGNOL: 'spanish', ITALIEN: 'italian', CELTIQUE: 'celtic', AFRICAIN: 'african',
+  SLAVE: 'slavic', NORDIQUE: 'norse-mythology',
+}};
+function safeExternalUrl(value) {{
+  return 'https://fr.wikipedia.org/w/index.php?search=' + encodeURIComponent(String(value || '') + ' prenom');
+}}
 function lookupLink(kind, value, labelOverride='') {{
   const label = String(value || '').trim();
   if (!label) return '';
   const text = labelOverride || label;
-  const path = kind === 'origin' ? 'origin' : 'usage';
-  const slug = normalize(label).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\\s+/g, '-');
-  return `<a class="bhLink" href="https://www.behindthename.com/names/${{path}}/${{encodeURIComponent(slug)}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">(↗)</span></a>`;
+  let url = safeExternalUrl(label);
+  if (kind === 'origin') {{
+    const firstToken = normalize(label).split(/[^A-Z]+/)[0] || '';
+    const slug = ORIGIN_BTN_SLUGS[firstToken];
+    if (slug) url = `https://www.behindthename.com/names/usage/${{slug}}`;
+  }}
+  return `<a class="bhLink" href="${{escapeHtml(url)}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">(↗)</span></a>`;
 }}
 function originFor(name) {{
   const meta = cultureFor(name);
@@ -667,10 +686,9 @@ function cultureRuleUrl(value) {{
   return 'https://fr.wikipedia.org/w/index.php?search=' + encodeURIComponent(value + ' prénom origine règles choix prénom');
 }}
 function nameTags(name) {{
-  const meta = cultureFor(name);
+  // Origine et culture ont deja leurs propres colonnes dans le tableau:
+  // pas de doublon "origine:"/"culture:" ici, seulement des infos non redondantes.
   const tags = [];
-  if (meta && meta.origin) tags.push('origine:' + shortOrigin(meta.origin));
-  if (meta && meta.culture) tags.push('culture:' + shortCulture(meta.culture));
   const stats = statsFor(name);
   if (stats[2] > 0) tags.push('progression');
   if (stats[0] > 10000) tags.push('commun');
@@ -819,6 +837,7 @@ const state = {{ visible: [], visibleInitialized: false, knownNames: [], moduleO
 const VIEW_STORE_KEY = 'prenomExplorer.view.v1';
 const intentCache = new Map();
 let renderScheduled = false;
+let chartRenderScheduled = false;
 
 function scheduleRender() {{
   if (renderScheduled) return;
@@ -826,6 +845,25 @@ function scheduleRender() {{
   requestAnimationFrame(() => {{
     renderScheduled = false;
     render();
+  }});
+}}
+
+// Cause de lenteur (voir reports/performance-2026-08-13.md): le HTML embarque
+// 724k lignes en JSON (~17 Mo a parser au chargement), et render() reconstruit
+// tout: canvas + table + modules (innerHTML complet, listeners re-attaches).
+// Pour un slider de periode ou un resize, seul le graphique change vraiment:
+// scheduleChartRender() ne redessine que le canvas, render() complet ne se
+// declenche qu'au relachement du slider (evenement change) ou a un vrai
+// changement de selection/vue/mesure.
+function scheduleChartRender() {{
+  if (chartRenderScheduled) return;
+  chartRenderScheduled = true;
+  requestAnimationFrame(() => {{
+    chartRenderScheduled = false;
+    const names = parseNames(el('namesInput').value);
+    const rows = selectedRows(names);
+    draw(rows, names);
+    writeState(names);
   }});
 }}
 
@@ -1623,6 +1661,24 @@ function runBooleanNameQuery(raw) {{
   return matches;
 }}
 
+function runBuilderQuery(raw) {{
+  // Constructeur accessible depuis la vue principale: grammaire compacte
+  // "NOM & NOM" (prenoms exacts) ou "origine + concept" (delegue au moteur
+  // d'intention). Le JSON avance (requete booleenne structuree) reste
+  // supporte pour compatibilite si le texte commence par "{{".
+  const text = String(raw || '').trim();
+  if (!text) return [];
+  if (text.startsWith('{{')) {{
+    try {{ return runBooleanNameQuery(text); }} catch (error) {{ return []; }}
+  }}
+  if (text.includes('&')) {{
+    const names = text.split('&').map(part => canonicalName(part.trim())).filter(name => byName.has(name));
+    if (names.length) return [...new Set(names)].slice(0, MAX_NAMES);
+  }}
+  const intentQuery = text.replace(/[&+]/g, ' ');
+  return runIntentQuery(intentQuery, MAX_NAMES).map(item => item.name);
+}}
+
 function intentTokens(raw) {{
   const text = normalize(String(raw || '').replace(/\\b(culture|origine|origin):\\s*[^,;\\s]+/gi, ' '));
   return text.split(/[^A-Z0-9]+/).filter(token => token.length > 1);
@@ -1651,9 +1707,14 @@ function intentFlags(raw) {{
 }}
 
 function languageIntentMatches(tokens, fields) {{
+  // Concepts (force, nature, rare...) doivent rester hors du scoring origine.
+  // Sans le filtre hasOwnProperty ci-dessous, un token comme FORCE retombait
+  // sur lui-meme (options = [token]) et matchait n'importe quel champ
+  // contenant "FORCE", d'ou les faux tags "langue/origine force".
   const hits = [];
   for (const token of tokens) {{
-    const options = LANGUAGE_INTENT_ALIASES[token] || [token];
+    if (!Object.prototype.hasOwnProperty.call(LANGUAGE_INTENT_ALIASES, token)) continue;
+    const options = LANGUAGE_INTENT_ALIASES[token];
     if (options.some(option => fields.includes(option))) hits.push(token.toLowerCase());
   }}
   return hits;
@@ -1678,6 +1739,10 @@ function scoreIntentName(name, raw) {{
     meta.meaning || '',
     ...(aliases || []),
   ].map(normalize).join(' ').replace(/\\b(ISLAM|CHRISTIANISME|JUDAISME|MUSULMAN|CHRETIEN|JUIF|RELIGIEUX|SPIRITUEL|BIBLIQUE)\\b/g, ' ');
+  // Champ dedie a l'origine: uniquement culture/origin documentes, jamais le
+  // prenom lui-meme. Sinon "arabe" matche "ARABELLE" par pure coincidence de
+  // sous-chaine (bruit signale sur "arabe + populaire").
+  const originFields = [meta.culture || '', meta.origin || ''].map(normalize).join(' ');
   const filterOk = filters.every(filter => normalize(meta[filter.field] || '').includes(filter.value));
   if (filters.length && !filterOk) return {{ name, score: 0, reasons: [], stats }};
   let score = 0;
@@ -1686,7 +1751,7 @@ function scoreIntentName(name, raw) {{
     score += filters.length * 160;
     reasons.push(...filters.map(filter => `${{filter.field}}:${{filter.value.toLowerCase()}}`));
   }}
-  const languageHits = languageIntentMatches(tokens, fields);
+  const languageHits = languageIntentMatches(tokens, originFields);
   const requiredLanguageTokens = languageIntentTokens(tokens);
   if (requiredLanguageTokens.length && languageHits.length < requiredLanguageTokens.length) {{
     return {{ name, score: 0, reasons: [], stats }};
@@ -1698,13 +1763,17 @@ function scoreIntentName(name, raw) {{
   }}
   if (languageHits.length) {{
     score += languageHits.length * 95;
-    reasons.push(...languageHits.map(hit => 'langue/origine ' + hit));
+    reasons.push(...languageHits.map(hit => 'origine: ' + hit));
   }}
   for (const rule of valueRuleHits) {{
       score += 110;
-      reasons.push('valeur ' + rule.label);
+      reasons.push('concept: ' + rule.label);
   }}
   for (const token of tokens) {{
+    // Un token d'origine (arabe, hebraique...) ne doit matcher que via le
+    // meta reel (culture/origin), jamais via une sous-chaine du prenom lui
+    // meme (sinon "arabe" matche "ARABELLE" par hasard: bruit).
+    if (Object.prototype.hasOwnProperty.call(LANGUAGE_INTENT_ALIASES, token)) continue;
     if (fields.includes(token)) {{
       score += fields.startsWith(token) ? 180 : 80;
       reasons.push(token.toLowerCase());
@@ -1907,13 +1976,21 @@ function renderModules(rows, names) {{
           <div><label for="intentConceptText">Concepts</label><input id="intentConceptText" value="${{escapeHtml(intentConceptDefault)}}" placeholder="force, douceur, rare"></div>
           <div><label for="intentOriginText">Origines</label><input id="intentOriginText" value="" placeholder="arabe, germanique, latin"></div>
           <button type="button" id="intentBtn">Chercher</button>
-          <button type="button" class="secondary" id="behindAdvancedIntentBtn">BH Advanced</button>
+          <button type="button" class="secondary" id="behindAdvancedIntentBtn">Recherche externe (&#8599;)</button>
         </div>
         <div class="intentGroups">
           <div class="intentGroup"><strong>Concepts</strong><div class="presetRow">${{conceptButtons}}</div></div>
           <div class="intentGroup"><strong>Origines</strong><div class="presetRow">${{originButtons}}</div></div>
         </div>
         <div id="intentResults" class="cultureMeta"></div>
+      </details>
+      <details class="module" data-module="builder" open><summary>Constructeur</summary>
+        <p class="cultureMeta">Accepte "EMMA &amp; GABRIEL" (deux prenoms), "arabe + populaire" ou "hebraique + force" (origine + concept).</p>
+        <div class="intentSearch">
+          <div><label for="builderText">Requete</label><input id="builderText" value="EMMA &amp; GABRIEL" placeholder="EMMA &amp; GABRIEL"></div>
+          <button type="button" id="builderBtn">Construire</button>
+        </div>
+        <p id="builderResult" class="cultureMeta"></p>
       </details>
     `;
   const panels = {{
@@ -2006,6 +2083,19 @@ function renderModules(rows, names) {{
   if (intentBtn) intentBtn.addEventListener('click', renderIntentResults);
   const bhIntentBtn = document.getElementById('behindAdvancedIntentBtn');
   if (bhIntentBtn) bhIntentBtn.addEventListener('click', () => openBehindAdvanced(combinedIntentQuery()));
+  const builderBtn = document.getElementById('builderBtn');
+  const builderText = document.getElementById('builderText');
+  const runBuilder = () => {{
+    const matches = runBuilderQuery(builderText.value);
+    const result = document.getElementById('builderResult');
+    if (!matches.length) {{ result.textContent = 'Aucun resultat.'; return; }}
+    result.textContent = matches.map(displayName).join(', ');
+    applyIntentNames(matches);
+  }};
+  if (builderBtn) builderBtn.addEventListener('click', runBuilder);
+  if (builderText) builderText.addEventListener('keydown', event => {{
+    if (event.key === 'Enter') {{ event.preventDefault(); runBuilder(); }}
+  }});
   intentInputs.forEach(input => {{
     input.addEventListener('keydown', event => {{
       if (event.key === 'Enter') {{ event.preventDefault(); intentVisibleCount = MAX_NAMES; renderIntentResults(); }}
@@ -2085,12 +2175,18 @@ el('namesInput').addEventListener('change', render);
   state.autoPeriodNamesKey = '';
   render();
 }}));
-['fromRange','toRange'].forEach(id => el(id).addEventListener('input', () => {{
-  state.autoPeriod = false;
-  state.autoPeriodNamesKey = '';
-  syncPeriodFromRanges(id);
-  scheduleRender();
-}}));
+['fromRange','toRange'].forEach(id => {{
+  el(id).addEventListener('input', () => {{
+    state.autoPeriod = false;
+    state.autoPeriodNamesKey = '';
+    syncPeriodFromRanges(id);
+    scheduleChartRender();
+  }});
+  el(id).addEventListener('change', () => {{
+    syncPeriodFromRanges(id);
+    render();
+  }});
+}});
 ['originASelect','originBSelect'].forEach(id => el(id).addEventListener('change', () => {{ syncOriginPair(id); render(); }}));
 el('copyUrlBtn').addEventListener('click', async () => {{
   const input = el('shareUrl');
@@ -2123,7 +2219,7 @@ el('openModulesBtn').addEventListener('click', () => setAllModules(true));
 el('closeModulesBtn').addEventListener('click', () => setAllModules(false));
 el('chart').addEventListener('mousemove', showTooltip);
 document.querySelector('.chartWrap').addEventListener('mouseleave', () => el('tooltip').style.display = 'none');
-window.addEventListener('resize', scheduleRender);
+window.addEventListener('resize', scheduleChartRender);
 readState();
 render();
 </script>
