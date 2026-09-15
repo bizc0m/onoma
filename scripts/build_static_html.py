@@ -119,7 +119,7 @@ def build_payload() -> dict:
         df.filter(pl.col("year") == 2025)
         .group_by("first_name_original")
         .agg(pl.col("count").sum().alias("count"))
-        .sort("count", descending=True)
+        .sort(["count", "first_name_original"], descending=[True, False])
         .head(20)
     )
     names = df.get_column("first_name_original").unique().sort().to_list()
@@ -234,8 +234,8 @@ header::before {{ content: ""; position: absolute; left: 34px; top: 25px; width:
 .logoMark {{ width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), #30b0c7); color: white; display: grid; place-items: center; font-weight: 900; font-size: 19px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }}
 h1 {{ margin: 0; font-size: 24px; letter-spacing: 0; font-weight: 800; }}
 .meta {{ color: var(--muted); font-size: 13px; }}
-main {{ display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 1500px; margin: 0 auto; padding: 14px 16px 18px; background: var(--surface); border-left: 1px solid rgba(255,255,255,.08); border-right: 1px solid rgba(255,255,255,.08); }}
-section {{ background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }}
+main {{ display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 1500px; margin: 0 auto; padding: 14px 16px 18px; background: var(--surface); border-left: 1px solid rgba(255,255,255,.08); border-right: 1px solid rgba(255,255,255,.08); }}
+section {{ min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }}
 label {{ display: block; font-size: 10px; font-weight: 750; margin: 0 0 4px; color: #58585f; white-space: nowrap; text-transform: uppercase; letter-spacing: 0; }}
 input, select, button {{ font: inherit; }}
 input, select {{ width: 100%; border: 1px solid #d2d2d7; border-radius: 9px; padding: 7px 10px; background: #fff; color: var(--ink); min-height: 34px; font-size: 13px; box-shadow: inset 0 1px 0 rgba(0,0,0,.02); }}
@@ -362,6 +362,27 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
 .sourceFooter {{ max-width: 1500px; margin: 0 auto 28px; padding: 14px 18px 18px; border: 1px solid rgba(255,255,255,.08); border-top: 1px solid var(--line); border-radius: 0 0 26px 26px; background: #fbfbfd; color: var(--muted); font-size: 12px; line-height: 1.5; box-shadow: 0 22px 70px rgba(0,0,0,.34); }}
 @media print {{ .controls, .module, .urlBox, .hint {{ display:none !important; }} body {{ background:#fff; padding:0; }} header, main, .sourceFooter {{ max-width:none; box-shadow:none; border-radius:0; }} main {{ padding:0; }} section {{ border:0; }} #chart {{ height:520px; }} }}
 @media (max-width: 900px) {{ body {{ padding: 10px; }} header {{ padding-left: 22px; border-radius: 18px 18px 0 0; }} header::before {{ display: none; }} main {{ padding: 10px; }} #chart {{ height: 420px; }} .controlLine {{ min-width: 1260px; }} .intentSearch, .intentGroups {{ grid-template-columns: 1fr; }} .sourceFooter {{ border-radius: 0 0 18px 18px; }} }}
+@media (max-width: 900px) {{
+  .controlLine, .controls.showCulture .controlLine {{ min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  .controlField:has(#namesInput), .periodField {{ grid-column: 1 / -1; }}
+  .brand {{ flex-wrap: wrap; gap: 10px; }}
+  .intentSearch input {{ min-width: 0; }}
+  .module {{ min-width: 0; overflow-wrap: anywhere; overflow-x: auto; }}
+  .moduleGrid {{ grid-template-columns: minmax(0, 1fr); }}
+  .dataTable {{ overflow-x: auto; }}
+  .dataTable table {{ min-width: 850px; }}
+  .variantPanel {{ position: fixed; left: 16px; bottom: 16px; }}
+  .periodSliders {{ height: auto; gap: 8px; }}
+  .periodSliders input[type="range"] {{ grid-area: auto; min-height: 30px; }}
+  .variantPanel {{ min-width: 180px; max-width: 240px; max-height: 180px; overflow: auto; }}
+}}
+@media print {{
+  .dataTable table {{ table-layout: fixed; min-width: 0; font-size: 9px; }}
+  .dataTable th, .dataTable td {{ white-space: normal; overflow-wrap: anywhere; padding: 5px 3px; }}
+  .dataTable th {{ font-size: 9px; }}
+  .nameCell {{ display: inline; }}
+  .dataTable a.bhLink {{ white-space: normal; }}
+}}
 </style>
 </head>
 <body>
@@ -486,10 +507,12 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
       <div id="tooltip" class="tooltip"></div>
     </div>
     <!-- interface-block: 03c-data-table -->
+    <div class="dataTable">
     <table>
       <thead><tr><th data-sort="name">Prenom</th><th data-sort="culture">Culture</th><th data-sort="origin">Origine</th><th>Variantes</th><th data-sort="year">Derniere annee</th><th data-sort="F">Naissances F</th><th data-sort="M">Naissances M</th><th data-sort="frequency">Freq / 10 000</th><th data-sort="totalRank">Rang total annee</th></tr></thead>
       <tbody id="tableBody"></tbody>
     </table>
+    </div>
     <!-- interface-block: 03c-culture-top -->
     <div id="cultureTop" class="cultureGrid"></div>
     <!-- interface-block: 03d-culture-compare -->
@@ -505,7 +528,7 @@ a.bhLink {{ white-space: nowrap; font-weight: 800; }}
   <a href="https://www.insee.fr/fr/statistiques/8595130?sommaire=8595113">page source</a>,
   <a href="https://www.insee.fr/fr/statistiques/fichier/8595130/prenoms-2025-nat_csv.zip">fichier national</a>.
   Behind the Name - sens, origine, usages, variantes et cultures:
-  <a href="https://www.behindthename.com/name/" target="_blank" rel="noopener">recherche prenom</a>,
+  <a href="https://www.behindthename.com/names/search.php" target="_blank" rel="noopener">recherche prenom</a>,
   <a href="https://www.behindthename.com/name/jade" target="_blank" rel="noopener">exemple Jade</a>.
   Les chiffres viennent de l'INSEE; Behind the Name sert de source documentaire pour l'etymologie et les variantes.
   Effectifs arrondis au multiple de 5. Avant 2012: France hors Mayotte. Une absence de ligne ne signifie pas zero.
@@ -524,27 +547,23 @@ const COLORS = ['#126a67','#b33f62','#4f6bed','#b56512','#6a4c93','#2f9e44','#d9
 const MAX_NAMES = 12;
 const INTENT_CONCEPT_PRESETS = ['populaire', 'force', 'douceur', 'pierre', 'pouvoir', 'amour', 'nature', 'rare', 'court', 'tendance'];
 const INTENT_ORIGIN_PRESETS = ['arabe', 'germanique', 'hebraique', 'latin', 'espagnol', 'italien', 'celtique', 'africain', 'slave', 'nordique'];
+// Les criteres portent sur les metadonnees, jamais sur les lettres du prenom.
 const LANGUAGE_INTENT_ALIASES = {{
-  ARABE: ['ARABE', 'MAGHREB', 'MOYEN ORIENT'],
-  HEBRAIQUE: ['HEBRAIQUE', 'ARAMEEN'],
-  LATIN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
-  GERMANIQUE: ['GERMANIQUE', 'ALLEMAND', 'FRANC', 'NORDIQUE'],
-  ESPAGNOL: ['ESPAGNOL', 'HISPANIQUE'],
-  ITALIEN: ['ITALIEN', 'ITALIE'],
-  ROMAN: ['LATIN', 'ROMAN', 'ROMAINE', 'ITALIEN', 'ESPAGNOL'],
-  EUROPE: ['EUROPE', 'FRANCE', 'ITALIE', 'ESPAGNOL', 'GERMANIQUE'],
-  MAGHREB: ['MAGHREB', 'ARABE'],
+  ARABE: ['ARABE'], GERMANIQUE: ['GERMANIQUE'], HEBRAIQUE: ['HEBRAIQUE'],
+  LATIN: ['LATIN'], ESPAGNOL: ['ESPAGNOL'], ITALIEN: ['ITALIEN'],
+  CELTIQUE: ['CELTIQUE'], AFRICAIN: ['AFRICAIN'], SLAVE: ['SLAVE'], NORDIQUE: ['NORDIQUE'],
 }};
-// fields: \\b en tete seulement (pas en fin) pour garder les prefixes voulus
-// (SOPH -> Sophie, CLAR -> Clara) tout en bloquant les faux positifs du type
-// EAU trouve dans BEAU/BEAUDOIN/BEAUTY.
 const VALUE_RULES = [
-  {{ label: 'force', re: /\\b(FORCE|FORT|PUISSANT|POUVOIR|ROI|AIGLE|PROTECTION|COURAGE)\\b/, fields: /\\b(?:FORCE|FORT|POUVOIR|AIGLE|ROI|GABRIEL|ARNAUD|ARNOLD)/ }},
-  {{ label: 'douceur', re: /\\b(DOUX|DOUCE|TENDRE|PAIX|CALME|POETIQUE|AMOUR)\\b/, fields: /\\b(?:LUNE|LUNA|MARIE|SARA|SARAH|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE)/ }},
-  {{ label: 'nature', re: /\\b(NATURE|LUNE|PIERRE|MINERAL|FLEUR|EAU|TERRE)\\b/, fields: /\\b(?:LUNE|LUNA|PIERRE|MINERAL|JADE|NATURE|TERRE|EAU|FLEUR)/ }},
-  {{ label: 'sagesse', re: /\\b(SAGESSE|SAGE|LUMIERE|VERITE|INTELLIGENCE)\\b/, fields: /\\b(?:SAGE|SAGESSE|LUMIERE|VERITE|SOPH|CLAR)/ }},
-  {{ label: 'amour', re: /\\b(AMOUR|AIMER|AIME|TENDRESSE)\\b/, fields: /\\b(?:AMOUR|AIMER|AIME|AMADEO|AMADEUS|AMEDEE)/ }},
+  {{ label: 'force', fields: /\\b(FORCE|FORT|FORTE|PUISSANT|PUISSANTE|COURAGE)\\b/ }},
+  {{ label: 'douceur', fields: /\\b(DOUCEUR|DOUX|DOUCE|TENDRESSE|TENDRE|PAIX|CALME)\\b/ }},
+  {{ label: 'pierre', fields: /\\b(PIERRE|MINERAL|ROCHE)\\b/ }},
+  {{ label: 'pouvoir', fields: /\\b(POUVOIR|REGNER|SOUVERAIN|SOUVERAINE|ROI|REINE)\\b/ }},
+  {{ label: 'amour', fields: /\\b(AMOUR|AIMER|AIME|AIMEE)\\b/ }},
+  {{ label: 'nature', fields: /\\b(NATURE|LUNE|PIERRE|MINERAL|FLEUR|EAU|TERRE|ARBRE|FORET|AIGLE)\\b/ }},
 ];
+// Seuils explicites sur le cumul national 1900-2025 des variantes regroupees.
+const POPULAR_MIN = 10000;
+const RARE_MAX = 1000;
 let hoverPoints = [];
 let lastRows = [];
 let lastNames = [];
@@ -617,43 +636,21 @@ function linkedCultureText(name) {{
   if (!meta) return '<span class="cultureMeta">culture non renseignee</span>';
   return `${{lookupLink('culture', meta.culture, shortCulture(meta.culture))}} · ${{lookupLink('origin', meta.origin, shortOrigin(meta.origin))}}`;
 }}
-function behindNameSlug(name) {{
-  return normalize(name).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\\s+/g, '-');
-}}
 function behindNameUrl(name) {{
   const meta = cultureFor(name);
   const key = normalize(name).toLowerCase();
   if (meta && meta.variant_urls && meta.variant_urls[key]) return meta.variant_urls[key];
   if (meta && normalize(canonicalName(name)) === normalize(name) && meta.url) return meta.url;
-  return 'https://www.behindthename.com/name/' + encodeURIComponent(behindNameSlug(name));
+  return 'https://www.behindthename.com/names/search.php?terms=' + encodeURIComponent(name);
 }}
 function nameLink(name, label='') {{
   const text = label || displayName(name);
   return `<a class="bhLink" href="${{escapeHtml(behindNameUrl(name))}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">(↗)</span></a>`;
 }}
 function behindAdvancedSearchUrl(names=parseNames(el('namesInput').value), keywords='') {{
-  const params = new URLSearchParams();
-  const sex = el('sexSelect').value;
-  if (sex === 'M') params.set('value_gender', 'masculine');
-  if (sex === 'F') params.set('value_gender', 'feminine');
-  const cleanKeywords = String(keywords || '').trim();
-  if (cleanKeywords) {{
-    params.set('operator_meaning', '');
-    params.set('value_meaning', cleanKeywords);
-    params.set('synonyms_meaning', '1');
-    params.set('lookup_meaning', '1');
-  }}
-  if (names.length === 1) {{
-    params.set('operator_related', '');
-    params.set('value_related', displayName(names[0]).toLowerCase());
-    params.set('operator_relationship', '');
-    params.append('value_relationship[]', 'core');
-    params.set('lookup_relationship', '1');
-  }}
-  params.set('operator_display', '');
-  params.append('value_display[]', 'details');
-  const query = params.toString();
-  return 'https://www.behindthename.com/names/browse.php' + (query ? '?' + query : '');
+  // Recherche textuelle BTN : ne pas envoyer les origines comme significations.
+  const terms = String(keywords || '').trim() || names.map(displayName).join(' ');
+  return 'https://www.behindthename.com/names/search.php?terms=' + encodeURIComponent(terms);
 }}
 function openBehindAdvanced(keywords='') {{
   window.open(behindAdvancedSearchUrl(parseNames(el('namesInput').value), keywords), '_blank', 'noopener');
@@ -675,13 +672,11 @@ const BTN_USAGE_SLUGS = {{
   HEBRAIQUE: 'hebrew',
   BIBLIQUE: 'biblical',
   TRADITIONS_BIBLIQUES: 'biblical',
-  LATIN: 'ancient-roman',
   ESPAGNOL: 'spanish',
   ITALIEN: 'italian',
   CELTIQUE: 'celtic',
   AFRICAIN: 'african',
   SLAVE: 'slavic',
-  NORDIQUE: 'norse-mythology',
   GREC: 'greek',
   GRECQUE: 'greek',
   PERSAN: 'persian',
@@ -689,19 +684,17 @@ const BTN_USAGE_SLUGS = {{
 function usageSlugFor(value) {{
   const key = normalize(value).replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   if (BTN_USAGE_SLUGS[key]) return BTN_USAGE_SLUGS[key];
-  const tokens = key.split('_').filter(Boolean);
-  for (const token of tokens) {{
-    if (BTN_USAGE_SLUGS[token]) return BTN_USAGE_SLUGS[token];
-  }}
   return '';
 }}
 function lookupLink(kind, value, labelOverride='') {{
   const label = String(value || '').trim();
   if (!label) return '';
   const text = labelOverride || label;
-  const slug = usageSlugFor(label);
+  const originSlugs = {{ arabe: 'arabic', germanique: 'germanic', hebraique: 'hebrew', latin: 'latin', espagnol: 'spanish', italien: 'italian', celtique: 'celtic', slave: 'slavic', grec: 'greek' }};
+  const slug = kind === 'origin' ? originSlugs[normalize(label).toLowerCase()] : usageSlugFor(label);
   if (!slug) return `<span>${{escapeHtml(text)}}</span>`;
-  const url = `https://www.behindthename.com/names/usage/${{slug}}`;
+  const category = kind === 'origin' ? 'origin' : 'usage';
+  const url = `https://www.behindthename.com/names/${{category}}/${{slug}}`;
   return `<a class="bhLink" href="${{escapeHtml(url)}}" target="_blank" rel="noopener">${{escapeHtml(text)}} <span aria-hidden="true">(↗)</span></a>`;
 }}
 function originFor(name) {{
@@ -1129,7 +1122,7 @@ function draw(rows, names) {{
   const canvas = el('chart');
   const ratio = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.max(600, rect.width) * ratio;
+  canvas.width = Math.max(280, rect.width) * ratio;
   canvas.height = Math.max(360, rect.height) * ratio;
   const ctx = canvas.getContext('2d');
   ctx.scale(ratio, ratio);
@@ -1255,7 +1248,7 @@ function drawDecades(rows, names) {{
   const canvas = el('chart');
   const ratio = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.max(600, rect.width) * ratio;
+  canvas.width = Math.max(280, rect.width) * ratio;
   canvas.height = Math.max(360, rect.height) * ratio;
   const ctx = canvas.getContext('2d');
   ctx.scale(ratio, ratio);
@@ -1552,7 +1545,8 @@ function wireModuleState() {{
     const key = moduleKey(detail, index);
     detail.addEventListener('toggle', () => {{
       state.moduleOpen[key] = detail.open;
-      persistView('auto');
+      // Un changement de panneau ne doit pas ecraser la vue sauvee explicitement.
+      try {{ localStorage.setItem(VIEW_STORE_KEY + '.modules', JSON.stringify(state.moduleOpen)); }} catch (error) {{}}
     }});
   }});
 }}
@@ -1562,7 +1556,7 @@ function setAllModules(open) {{
     detail.open = open;
     state.moduleOpen[moduleKey(detail, index)] = open;
   }});
-  persistView(open ? 'modules ouverts' : 'modules fermes');
+  try {{ localStorage.setItem(VIEW_STORE_KEY + '.modules', JSON.stringify(state.moduleOpen)); }} catch (error) {{}}
 }}
 
 function writeInternalCookie(name, value) {{
@@ -1700,7 +1694,8 @@ function runBuilderQuery(raw) {{
   }}
   if (text.includes('&')) {{
     const names = text.split('&').map(part => canonicalName(part.trim())).filter(name => byName.has(name));
-    if (names.length) return [...new Set(names)].slice(0, MAX_NAMES);
+    if (names.length === text.split('&').length) return [...new Set(names)].slice(0, MAX_NAMES);
+    return [];
   }}
   const intentQuery = text.replace(/[&+]/g, ' ');
   return runIntentQuery(intentQuery, MAX_NAMES).map(item => item.name);
@@ -1720,112 +1715,41 @@ function structuredIntentFilters(raw) {{
   return filters;
 }}
 
-function intentFlags(raw) {{
-  const text = normalize(raw);
-  return {{
-    popular: /\\b(POPULAIRE|COMMUN|CONNU|TOP|CLASSIQUE)\\b/.test(text),
-    rare: /\\b(RARE|ORIGINAL|DISCRET|PEU DONNE)\\b/.test(text),
-    rising: /\\b(PROGRESSION|DECOLLE|TENDANCE|MODERNE|MONTE|RECENT)\\b/.test(text),
-    short: /\\b(COURT|SIMPLE|BREF)\\b/.test(text),
-    long: /\\b(LONG|COMPOSE)\\b/.test(text),
-    soft: /\\b(DOUX|DOUCE|TENDRE|POETIQUE)\\b/.test(text),
-    strong: /\\b(FORT|FORCE|PUISSANT|POUVOIR|ROI|PRINCE|AIGLE)\\b/.test(text),
-  }};
-}}
-
 function languageIntentMatches(tokens, fields) {{
-  // Concepts (force, nature, rare...) doivent rester hors du scoring origine.
-  // Sans le filtre hasOwnProperty ci-dessous, un token comme FORCE retombait
-  // sur lui-meme (options = [token]) et matchait n'importe quel champ
-  // contenant "FORCE", d'ou les faux tags "langue/origine force".
-  const hits = [];
-  for (const token of tokens) {{
-    if (!Object.prototype.hasOwnProperty.call(LANGUAGE_INTENT_ALIASES, token)) continue;
-    const options = LANGUAGE_INTENT_ALIASES[token];
-    if (options.some(option => fields.includes(option))) hits.push(token.toLowerCase());
-  }}
-  return hits;
-}}
-
-function languageIntentTokens(tokens) {{
-  return tokens.filter(token => Object.prototype.hasOwnProperty.call(LANGUAGE_INTENT_ALIASES, token));
+  const words = fields.split(/[^A-Z]+/);
+  return tokens.filter(token => LANGUAGE_INTENT_ALIASES[token]?.some(word => words.includes(word)));
 }}
 
 function scoreIntentName(name, raw) {{
-  const tokens = intentTokens(raw);
+  return scoreIntentCandidate(name, raw, cultureFor(name) || {{}}, statsFor(name));
+}}
+
+function scoreIntentCandidate(name, raw, meta, stats) {{
+  const tokens = [...new Set(intentTokens(raw))];
   const filters = structuredIntentFilters(raw);
-  const flags = intentFlags(raw);
-  const meta = cultureFor(name) || {{}};
-  const aliases = variantsFor(name);
-  const stats = statsFor(name);
-  const fields = [
-    displayName(name),
-    variantLabel(name),
-    meta.culture || '',
-    meta.origin || '',
-    meta.meaning || '',
-    ...(aliases || []),
-  ].map(normalize).join(' ').replace(/\\b(ISLAM|CHRISTIANISME|JUDAISME|MUSULMAN|CHRETIEN|JUIF|RELIGIEUX|SPIRITUEL|BIBLIQUE)\\b/g, ' ');
-  // Champ dedie a l'origine: uniquement culture/origin documentes, jamais le
-  // prenom lui-meme. Sinon "arabe" matche "ARABELLE" par pure coincidence de
-  // sous-chaine (bruit signale sur "arabe + populaire").
-  const originFields = [meta.culture || '', meta.origin || ''].map(normalize).join(' ');
-  const filterOk = filters.every(filter => normalize(meta[filter.field] || '').includes(filter.value));
-  if (filters.length && !filterOk) return {{ name, score: 0, reasons: [], stats }};
-  let score = 0;
-  const reasons = [];
-  if (filters.length) {{
-    score += filters.length * 160;
-    reasons.push(...filters.map(filter => `${{filter.field}}:${{filter.value.toLowerCase()}}`));
+  const miss = {{ name, score: 0, reasons: [], stats }};
+  const concepts = tokens.filter(token => INTENT_CONCEPT_PRESETS.includes(token.toLowerCase()));
+  const origins = tokens.filter(token => INTENT_ORIGIN_PRESETS.includes(token.toLowerCase()));
+  if ((!tokens.length && !filters.length) || tokens.length !== concepts.length + origins.length) return miss;
+  if (filters.some(filter => !INTENT_ORIGIN_PRESETS.includes(filter.value.toLowerCase()) ||
+      !languageIntentMatches([filter.value], normalize(meta[filter.field] || '')).length)) return miss;
+  if (languageIntentMatches(origins, normalize(meta.origin || '')).length !== origins.length) return miss;
+  const meaning = normalize(meta.meaning || '');
+  const reasons = origins.map(token => 'origine: ' + token.toLowerCase());
+  reasons.push(...filters.map(filter => filter.field + ': ' + filter.value.toLowerCase()));
+  for (const concept of concepts) {{
+    const rule = VALUE_RULES.find(item => item.label === concept.toLowerCase());
+    let ok = rule ? rule.fields.test(meaning) : false;
+    if (concept === 'POPULAIRE') ok = stats[0] >= POPULAR_MIN;
+    if (concept === 'RARE') ok = stats[0] > 0 && stats[0] <= RARE_MAX;
+    if (concept === 'COURT') ok = displayName(name).replace(/\\s+/g, '').length <= 5;
+    if (concept === 'TENDANCE') ok = stats[2] > 0;
+    if (!ok) return miss;
+    reasons.push('concept: ' + concept.toLowerCase());
   }}
-  const languageHits = languageIntentMatches(tokens, originFields);
-  const requiredLanguageTokens = languageIntentTokens(tokens);
-  if (requiredLanguageTokens.length && languageHits.length < requiredLanguageTokens.length) {{
-    return {{ name, score: 0, reasons: [], stats }};
-  }}
-  const requiredValueRules = VALUE_RULES.filter(rule => rule.re.test(normalize(raw)));
-  const valueRuleHits = requiredValueRules.filter(rule => rule.fields.test(fields));
-  if (requiredValueRules.length && valueRuleHits.length < requiredValueRules.length) {{
-    return {{ name, score: 0, reasons: [], stats }};
-  }}
-  if (languageHits.length) {{
-    score += languageHits.length * 95;
-    reasons.push(...languageHits.map(hit => 'origine: ' + hit));
-  }}
-  for (const rule of valueRuleHits) {{
-      score += 110;
-      reasons.push('concept: ' + rule.label);
-  }}
-  for (const token of tokens) {{
-    // Un token d'origine (arabe, hebraique...) ne doit matcher que via le
-    // meta reel (culture/origin), jamais via une sous-chaine du prenom lui
-    // meme (sinon "arabe" matche "ARABELLE" par hasard: bruit).
-    if (Object.prototype.hasOwnProperty.call(LANGUAGE_INTENT_ALIASES, token)) continue;
-    if (fields.includes(token)) {{
-      score += fields.startsWith(token) ? 180 : 80;
-      reasons.push(token.toLowerCase());
-    }}
-  }}
-  if (flags.popular) {{
-    score += Math.log10(Math.max(1, stats[0])) * 35;
-    reasons.push('populaire');
-  }}
-  if (flags.rare) {{
-    score += stats[0] > 0 ? Math.max(0, 120 - Math.log10(stats[0]) * 24) : 0;
-    reasons.push('rare');
-  }}
-  if (flags.rising) {{
-    score += Math.max(0, stats[2]) / 20;
-    if (stats[2] > 0) reasons.push('progression +' + stats[2].toLocaleString('fr-FR'));
-  }}
-  const len = displayName(name).replace(/\\s+/g, '').length;
-  if (flags.short && len <= 5) {{ score += 90; reasons.push('court'); }}
-  if (flags.long && len >= 8) {{ score += 70; reasons.push('long'); }}
-  if (flags.soft && /LUNE|LUNA|MARIE|SARA|JADE|EMMA|AMOUR|AIMER|PRINCESSE|PIERRE/.test(fields)) {{ score += 65; reasons.push('registre doux'); }}
-  if (flags.strong && /FORCE|POUVOIR|AIGLE|ROI|PRINCE|GABRIEL|ARNAUD|ARNOLD/.test(fields)) {{ score += 85; reasons.push('registre fort'); }}
-  if (!tokens.length) score = 0;
-  if (score > 0 && stats[0] > 0) score += Math.min(50, Math.log10(stats[0]) * 8);
-  return {{ name, score, reasons: [...new Set(reasons)].slice(0, 5), stats }};
+  // Le score ordonne seulement les candidats qui satisfont TOUS les criteres.
+  const score = 100 + Math.log10(Math.max(1, stats[0]));
+  return {{ name, score, reasons, stats }};
 }}
 
 function runIntentQuery(raw, limit=25) {{
@@ -1845,6 +1769,48 @@ function runIntentQuery(raw, limit=25) {{
     .slice(0, limit);
   intentCache.set(cacheKey, matches);
   return matches;
+}}
+
+// Regression navigateur : runSearchRegressionTests(), sans modifier les donnees.
+function runSearchRegressionTests() {{
+  const passed = [];
+  const check = (label, ok) => {{ if (!ok) throw new Error(label); passed.push(label); }};
+  const names = query => runIntentQuery(query, NAMES.length).map(item => normalize(item.name));
+  check('hebraique + force = Gabriel', JSON.stringify(names('hebraique + force')) === '["GABRIEL"]');
+  check('arabe + populaire = Mohamed', JSON.stringify(names('arabe + populaire')) === '["MOHAMED"]');
+  check('douceur sans invention', names('douceur').length === 0);
+  check('pierre = Jade', JSON.stringify(names('pierre')) === '["JADE"]');
+  check('pouvoir = Arnaud', JSON.stringify(names('pouvoir')) === '["ARNAUD"]');
+  check('amour = Amedeo', JSON.stringify(names('amour')) === '["AMEDEO"]');
+  check('nature + rare exclut Jade et Luna', names('nature + rare').length === 0);
+  const candidate = (query, total, meaning='fleur', origin='arabe', name='FIXTURE') =>
+    scoreIntentCandidate(name, query, {{ meaning, origin }}, [total, 0, 0]).score > 0;
+  check('intersection nature rare positive', candidate('nature + rare', 1000));
+  check('rare seuil superieur exclu', !candidate('nature + rare', 1001));
+  check('rare sans nature exclu', !candidate('nature + rare', 10, 'universelle'));
+  check('rare absent exclu', !candidate('rare', 0));
+  check('populaire seuil inclus', candidate('populaire', 10000));
+  check('populaire sous seuil exclu', !candidate('populaire', 9999));
+  check('criteres incompatibles exclus', !candidate('rare + populaire', 10000));
+  check('origine jamais sous-chaine prenom', !candidate('arabe + populaire', 20000, '', '', 'ARABELLE'));
+  check('Garabed exclu', !candidate('arabe + populaire', 20000, '', 'armenien', 'GARABED'));
+  for (const origin of INTENT_ORIGIN_PRESETS) {{
+    check('origine supportee ' + origin, candidate(origin, 10, '', origin));
+  }}
+  for (const [concept, meaning] of [['douceur','douceur'],['pierre','pierre'],['pouvoir','pouvoir'],['amour','aimer']]) {{
+    check('concept distinct ' + concept, candidate(concept, 10, meaning));
+  }}
+  check('concept non autorise exclu', !candidate('sagesse', 10, 'sagesse'));
+  check('concept jamais origine', !candidate('origine:force', 10, 'force', 'force'));
+  check('concepts tous requis', !candidate('force + amour', 10, 'force'));
+  check('origine mot entier', !candidate('arabe', 10, '', 'nonarabe'));
+  check('constructeur noms', JSON.stringify(runBuilderQuery('EMMA & GABRIEL')) === '["EMMA","GABRIEL"]');
+  check('constructeur origine populaire', JSON.stringify(runBuilderQuery('arabe + populaire')) === '["MOHAMED"]');
+  check('constructeur origine force', JSON.stringify(runBuilderQuery('hebraique + force')) === '["GABRIEL"]');
+  check('constructeur nom inconnu sans resultat partiel', runBuilderQuery('EMMA & INCONNUXYZ').length === 0);
+  check('pas de slug invente', behindNameUrl('INCONNUXYZ').includes('/names/search.php?terms='));
+  check('pas de categorie nordique trompeuse', !lookupLink('culture', 'nordique').includes('href'));
+  return {{ passed: passed.length, checks: passed }};
 }}
 
 let intentVisibleCount = MAX_NAMES;
@@ -1880,7 +1846,7 @@ function renderIntentResults() {{
   const query = combinedIntentQuery();
   const matches = runIntentQuery(query, 36);
   if (!matches.length) {{
-    box.innerHTML = '<p class="cultureMeta">Aucun resultat. Exemple: concept force + origine germanique, concept douceur + origine latin.</p>';
+    box.innerHTML = '<p class="cultureMeta">Aucun resultat satisfaisant tous les criteres dans les donnees locales. Exemple : force + hebraique.</p>';
     return;
   }}
   const visibleMatches = matches.slice(0, intentVisibleCount);
@@ -1947,13 +1913,22 @@ function selectedOntologyRows(names) {{
   }});
 }}
 
+let moduleRenderKey = '';
+const moduleDrafts = {{}};
 function renderModules(rows, names) {{
   const box = el('modules');
   const view = el('viewSelect').value;
+  const key = JSON.stringify([currentConfig(names), readStoredView()]);
+  if (key === moduleRenderKey) return;
+  for (const id of ['intentConceptText', 'intentOriginText', 'builderText', 'builderResult']) {{
+    const input = el(id);
+    if (input) moduleDrafts[id] = 'value' in input ? input.value : input.textContent;
+  }}
+  moduleRenderKey = key;
   box.classList.remove('moduleGrid');
   box.classList.add('moduleGrid');
-  const summaries = peakSummary(rows);
-  const selectedMeta = names.map(name => ({{ name, meta: cultureFor(name), stats: statsFor(name) }}));
+  const summaries = ['year', 'decade'].includes(view) ? peakSummary(rows) : [];
+  const selectedMeta = (view === 'culture' ? names : []).map(name => ({{ name, meta: cultureFor(name), stats: statsFor(name) }}));
   const sourceRows = SOURCE_CATALOG.slice(0, 12).map(src => {{
     const label = src.dataset_name || src.name || src.source_name || src.country_name || 'source';
     const country = src.country_name || src.country_code || '';
@@ -1964,7 +1939,7 @@ function renderModules(rows, names) {{
     if (!item.meta) return `<p><strong>${{displayName(item.name)}}</strong></p>`;
     const source = item.meta.source ? ` · source ${{escapeHtml(item.meta.source)}}` : '';
     const variants = variantsFor(item.name).filter(alias => alias !== canonicalName(item.name));
-    const variantLine = variants.length ? `<br><span class="cultureMeta">variantes: ${{variantLinks(variants)}}</span>` : '';
+    const variantLine = variants.length ? `<br><span class="cultureMeta">${{variantPopup(variants)}}</span>` : '';
     return `<p><strong>${{nameLink(item.name)}}</strong><br>${{linkedCultureText(item.name)}}<br><span class="cultureMeta">${{escapeHtml(item.meta.meaning || '')}}${{source}}</span>${{variantLine}}</p>`;
   }}).join('');
   const peakRows = summaries.length ? `<div class="peakList">${{summaries.map(item => `
@@ -1979,19 +1954,19 @@ function renderModules(rows, names) {{
   const config = escapeHtml(JSON.stringify(currentConfig(names), null, 2));
   const saved = readStoredView();
   const savedHtml = saved ? `<p><strong>${{escapeHtml(saved.name || 'Vue locale')}}</strong><br><span class="cultureMeta">sauvee: ${{escapeHtml(saved.saved_at || 'date inconnue')}}</span></p><textarea readonly>${{escapeHtml(JSON.stringify(saved, null, 2))}}</textarea>` : '<p>Aucune vue sauvegardee dans ce navigateur.</p>';
-  const ontologyRows = selectedOntologyRows(names).map(row => `
+  const ontologyRows = (view === 'ontology' ? selectedOntologyRows(names) : []).map(row => `
     <tr>
       <td>${{nameLink(row.name)}}</td>
       <td>${{lookupLink('culture', row.culture, shortCulture(row.culture))}}</td>
       <td>${{lookupLink('origin', row.origin, shortOrigin(row.origin))}}</td>
-      <td>${{row.variants.length ? variantLinks(row.variants.slice(0, 12)) : '<span class="cultureMeta">-</span>'}}</td>
+      <td>${{row.variants.length ? variantPopup(row.variants) : '<span class="cultureMeta">-</span>'}}</td>
       <td><div class="tagList">${{row.tags.slice(0, 6).map(tag => `<span class="tag" title="${{escapeHtml(tag)}}">${{escapeHtml(tag)}}</span>`).join('')}}</div></td>
     </tr>
   `).join('');
   const ontologyHtml = `<table><thead><tr><th>Prenom</th><th>Culture</th><th>Origine</th><th>Variantes</th><th>Tags</th></tr></thead><tbody>${{ontologyRows || '<tr><td colspan="5">Aucun prenom selectionne.</td></tr>'}}</tbody></table>`;
-  const importHtml = `<p class="cultureMeta">Import navigateur: lit CSV/TSV/JSON et propose un mapping. L'integration persistante multi-pays demande la version Streamlit/Python.</p><input id="importFile" type="file" accept=".csv,.tsv,.json,.txt"><div class="miniActions"><select id="parserPreset"><option>CSV prenom,annee,sexe,count</option><option>TSV</option><option>JSON rows</option></select></div><div id="importPreview" class="cultureMeta"></div>`;
-  const geographyHtml = `<p>Geographie restauree comme vue de controle.</p><p class="cultureMeta">Dataset embarque actuel: national uniquement. Regions/departements seront actifs apres import d'un fichier avec <code>geographic_level</code> et <code>geographic_code</code>.</p><table><thead><tr><th>Niveau</th><th>Etat</th><th>Action</th></tr></thead><tbody><tr><td>National</td><td>Disponible</td><td>courbes actuelles</td></tr><tr><td>Region</td><td>Donnees absentes</td><td>Importer dataset regional</td></tr><tr><td>Departement</td><td>Donnees absentes</td><td>Importer dataset departemental</td></tr></tbody></table>`;
-  const mapHtml = `<p>Carte restauree comme point d'entree.</p><p class="cultureMeta">Aucun GeoJSON ni donnees territoriales embarques. Apres import region/departement, cette vue devra rendre un choroplethe.</p>`;
+  const importHtml = `<p class="cultureMeta">Apercu uniquement : lit CSV/TSV/JSON ; mapping et integration non appliques. L'integration persistante multi-pays demande la version Streamlit/Python.</p><input id="importFile" type="file" accept=".csv,.tsv,.json,.txt"><div class="miniActions"><select id="parserPreset" disabled title="Preparation"><option>CSV prenom,annee,sexe,count</option><option>TSV</option><option>JSON rows</option></select></div><div id="importPreview" class="cultureMeta"></div>`;
+  const geographyHtml = `<p>Geographie en preparation.</p><p class="cultureMeta">Dataset embarque actuel: national uniquement. Regions/departements seront actifs apres import d'un fichier avec <code>geographic_level</code> et <code>geographic_code</code>.</p><table><thead><tr><th>Niveau</th><th>Etat</th><th>Action</th></tr></thead><tbody><tr><td>National</td><td>Disponible</td><td>courbes actuelles</td></tr><tr><td>Region</td><td>Donnees absentes</td><td>Importer dataset regional</td></tr><tr><td>Departement</td><td>Donnees absentes</td><td>Importer dataset departemental</td></tr></tbody></table>`;
+  const mapHtml = `<p>Carte en preparation.</p><p class="cultureMeta">Aucun GeoJSON ni donnees territoriales embarques. Apres import region/departement, cette vue devra rendre un choroplethe.</p>`;
   const blockHtml = `<p>Pays actif: France · niveau: national · source: INSEE.</p><p class="cultureMeta">Comparaison pays/blocs disponible quand plusieurs pays sont importes avec une periode commune.</p><table><thead><tr><th>Bloc</th><th>Methode</th><th>Etat</th></tr></thead><tbody><tr><td>Europe</td><td>moyenne pays / frequence ponderee</td><td>en attente autres pays</td></tr><tr><td>Francophonie</td><td>periode commune</td><td>en attente imports</td></tr></tbody></table>`;
   const queryDefault = escapeHtml(JSON.stringify({{schema_version:'1.0', operator:'OR', conditions:[{{field:'first_name', operator:'contains', value:'lou'}}, {{field:'culture', operator:'contains', value:'arabe'}}]}}, null, 2));
   const intentConceptDefault = 'populaire';
@@ -2003,12 +1978,13 @@ function renderModules(rows, names) {{
           <div><label for="intentConceptText">Concepts</label><input id="intentConceptText" value="${{escapeHtml(intentConceptDefault)}}" placeholder="force, douceur, rare"></div>
           <div><label for="intentOriginText">Origines</label><input id="intentOriginText" value="" placeholder="arabe, germanique, latin"></div>
           <button type="button" id="intentBtn">Chercher</button>
-          <button type="button" class="secondary" id="behindAdvancedIntentBtn">Recherche externe (&#8599;)</button>
+          <button type="button" class="secondary" id="behindAdvancedIntentBtn" title="Recherche textuelle Behind the Name ; les seuils locaux ne sont pas transferes">Recherche externe (&#8599;)</button>
         </div>
         <div class="intentGroups">
           <div class="intentGroup"><strong>Concepts</strong><div class="presetRow">${{conceptButtons}}</div></div>
           <div class="intentGroup"><strong>Origines</strong><div class="presetRow">${{originButtons}}</div></div>
         </div>
+        <p class="cultureMeta">Tous les criteres sont requis. Rare : 1 a 1 000 naissances ; populaire : au moins 10 000, cumul France 1900-2025, variantes regroupees. Sens/origines : dictionnaire local limite ; absence de resultat possible.</p>
         <div id="intentResults" class="cultureMeta"></div>
       </details>
       <details class="module" data-module="builder"><summary>Constructeur <span class="alphaBadge">(alpha)</span></summary>
@@ -2017,7 +1993,7 @@ function renderModules(rows, names) {{
           <div><label for="builderText">Requete</label><input id="builderText" value="EMMA &amp; GABRIEL" placeholder="EMMA &amp; GABRIEL"></div>
           <button type="button" id="builderBtn">Construire</button>
         </div>
-        <p id="builderResult" class="cultureMeta"></p>
+        <p id="builderResult" class="cultureMeta" role="status"></p>
       </details>
     `;
   const panels = {{
@@ -2069,6 +2045,10 @@ function renderModules(rows, names) {{
     `
   }};
   box.innerHTML = panels[view] || panels.year;
+  for (const [id, value] of Object.entries(moduleDrafts)) {{
+    const input = el(id);
+    if (input) {{ if ('value' in input) input.value = value; else input.textContent = value; }}
+  }}
   wireModuleState();
   const downloadBtn = document.getElementById('downloadConfigBtn');
   if (downloadBtn) downloadBtn.addEventListener('click', () => downloadText('config-prenoms.json', JSON.stringify(currentConfig(names), null, 2)));
@@ -2116,8 +2096,11 @@ function renderModules(rows, names) {{
     const matches = runBuilderQuery(builderText.value);
     const result = document.getElementById('builderResult');
     if (!matches.length) {{ result.textContent = 'Aucun resultat.'; return; }}
-    result.textContent = matches.map(displayName).join(', ');
+    const query = builderText.value;
     applyIntentNames(matches);
+    el('builderText').value = query;
+    el('builderResult').textContent = matches.map(displayName).join(', ');
+    el('builderResult').closest('details').open = true;
   }};
   if (builderBtn) builderBtn.addEventListener('click', runBuilder);
   if (builderText) builderText.addEventListener('keydown', event => {{
@@ -2248,6 +2231,7 @@ el('chart').addEventListener('mousemove', showTooltip);
 document.querySelector('.chartWrap').addEventListener('mouseleave', () => el('tooltip').style.display = 'none');
 window.addEventListener('resize', scheduleChartRender);
 readState();
+try {{ state.moduleOpen = JSON.parse(localStorage.getItem(VIEW_STORE_KEY + '.modules') || '{{}}'); }} catch (error) {{}}
 render();
 </script>
 </body>
