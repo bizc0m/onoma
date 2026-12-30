@@ -159,3 +159,11 @@ L'export XLSX contient les feuilles:
 ## Licence
 
 Code sous licence MIT. Les donnees importees restent sous la licence de leurs producteurs. Le projet ne telecharge aucune donnee automatiquement.
+
+## Guide des interfaces
+
+La légende identifie les séries. Lire les variations sur l’axe du temps puis consulter les lignes du tableau.
+
+![Comparer des courbes](docs/screenshots/accueil/comparer-des-courbes-0eb547.png)
+
+[Consulter le guide · 1 vue](docs/guide-interfaces.md)
